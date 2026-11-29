@@ -792,19 +792,6 @@ button:focus-visible {
   border-bottom: 1px solid #ededed;
 }
 
-.brand {
-  color: #ff2b85;
-  text-decoration: none;
-  font-family: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-
-.brand strong {
-  font-weight: 800;
-}
-
 /* BRAND */
 .brand {
   color: #ff2b85;
