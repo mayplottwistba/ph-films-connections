@@ -1,0 +1,419 @@
+
+/* =====================================
+   CONNECTIONS - PH CINEMA GAMES
+   WHITE + NEON PINK THEME
+===================================== */
+
+:root {
+    --bg: #ffffff;
+    --panel: #f7f7f7;
+    --black: #171717;
+    --muted: #777777;
+    --border: #e5e5e5;
+
+    --pink: #ff2bd6;
+    --yellow: #f9df65;
+    --green: #a8d96c;
+    --blue: #78b9e8;
+    --purple: #bd9ae8;
+
+    --red: #dc3545;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--bg);
+    color: var(--black);
+    font-family: "DM Sans", sans-serif;
+    min-height: 100vh;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* =====================================
+   MAIN CONTAINER
+===================================== */
+
+.game-container {
+    width: 100%;
+    max-width: 850px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 35px 25px;
+}
+
+/* =====================================
+   HEADER
+===================================== */
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 45px;
+}
+
+.back-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+}
+
+.back-link:hover {
+    color: var(--pink);
+}
+
+.brand {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -1px;
+}
+
+.puzzle-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+/* =====================================
+   INTRO
+===================================== */
+
+.intro {
+    margin-bottom: 30px;
+}
+
+.intro h1 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: clamp(38px, 6vw, 55px);
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 12px;
+}
+
+.intro p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* =====================================
+   GAME INFO
+===================================== */
+
+.game-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.info-label {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.mistake-dots {
+    display: flex;
+    gap: 7px;
+}
+
+.mistake-dots span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--pink);
+}
+
+.mistake-dots span.used {
+    background: #dedede;
+}
+
+.game-message {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+}
+
+/* =====================================
+   GAME BOARD
+===================================== */
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.tile {
+    min-height: 105px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--border);
+    background: var(--panel);
+
+    color: var(--black);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1.35;
+    text-align: center;
+
+    overflow-wrap: anywhere;
+    transition: .15s ease;
+}
+
+.tile:hover:not(:disabled) {
+    border-color: var(--pink);
+}
+
+.tile.selected {
+    background: #222222;
+    border-color: #222222;
+    color: #ffffff;
+}
+
+.tile:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+/* =====================================
+   SOLVED CATEGORIES
+===================================== */
+
+.solved-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.solved-group {
+    padding: 20px 15px;
+    text-align: center;
+    color: #171717;
+}
+
+.solved-group h3 {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+
+.solved-group p {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+.solved-group.yellow {
+    background: var(--yellow);
+}
+
+.solved-group.green {
+    background: var(--green);
+}
+
+.solved-group.blue {
+    background: var(--blue);
+}
+
+.solved-group.purple {
+    background: var(--purple);
+}
+
+/* =====================================
+   CONTROLS
+===================================== */
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.primary-button,
+.secondary-button {
+    min-height: 45px;
+    padding: 0 23px;
+    border: 1px solid var(--black);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    transition: .2s ease;
+}
+
+.primary-button {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #171717;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: #171717;
+    border-color: #171717;
+    color: #ffffff;
+}
+
+.secondary-button {
+    background: #ffffff;
+    color: var(--black);
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #171717;
+    color: #ffffff;
+}
+
+/* =====================================
+   GAME OVER
+===================================== */
+
+.game-over {
+    margin-top: 30px;
+    padding: 30px 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    text-align: center;
+}
+
+.game-over h2 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.game-over p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.game-over button {
+    margin: 5px;
+}
+
+/* =====================================
+   FOOTER
+===================================== */
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+
+    color: #999999;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .game-container {
+        padding: 25px 15px;
+    }
+
+    .header {
+        margin-bottom: 35px;
+    }
+
+    .brand {
+        font-size: 36px;
+    }
+
+    .intro h1 {
+        font-size: 42px;
+    }
+
+    .intro p {
+        font-size: 13px;
+    }
+
+    .tile {
+        min-height: 85px;
+        padding: 7px 4px;
+        font-size: 10px;
+    }
+
+    .game-info {
+        align-items: flex-start;
+    }
+
+    .game-message {
+        max-width: 150px;
+        text-align: right;
+    }
+
+    .controls {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .controls button {
+        width: 100%;
+        padding: 0 10px;
+    }
+
+    .controls .primary-button {
+        grid-column: 1 / -1;
+    }
+
+    .footer {
+        flex-direction: column;
+        line-height: 1.5;
+    }
+}
+
+@media (max-width: 360px) {
+    .tile {
+        font-size: 9px;
+        min-height: 75px;
+    }
+}
