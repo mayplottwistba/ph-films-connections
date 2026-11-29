@@ -1,5 +1,5 @@
 
-const DATABASE_URL = "./connections.json";
+const DATABASE_URL = "data/connections.json";
 
 const SOLVED_STORAGE_KEY = "phConnectionsSolved";
 
