@@ -1,4 +1,3 @@
-
 {
   "game": "PH Cinema Connections",
   "version": "1.0",
@@ -12,10 +11,10 @@
           "category": "FILM POSTERS DOMINATED BY BLUE",
           "color": "yellow",
           "answers": [
-            "Laya",
-            "Donsol",
-            "Norte, the End of History",
-            "Kaka sa Yawan"
+            "Laya (2026)",
+            "Donsol (2006)",
+            "Norte, the End of History (2013)",
+            "Kaka sa Yawan (2026)"
           ]
         },
         {
@@ -23,10 +22,10 @@
           "category": "DIRECTOR ALSO APPEARS IN THE FILM",
           "color": "green",
           "answers": [
-            "Everyone Knows Every Juan",
-            "Moonglow",
-            "Ang Panday",
-            "Patay Gutom"
+            "Everyone Knows Every Juan (2025)",
+            "Moonglow (2026)",
+            "Ang Panday (1980)",
+            "Patay Gutom (2026)"
           ]
         },
         {
@@ -34,10 +33,10 @@
           "category": "WRITTEN BY RICKY LEE",
           "color": "blue",
           "answers": [
-            "Muro-Ami",
-            "Green Bones",
-            "Labs Kita... Okey Ka Lang?",
-            "Anak"
+            "Muro-Ami (1999)",
+            "Green Bones (2024)",
+            "Labs Kita... Okey Ka Lang? (1998)",
+            "Anak (2000)"
           ]
         },
         {
@@ -45,10 +44,60 @@
           "category": "ANGEL AQUINO FILMOGRAPHY",
           "color": "purple",
           "answers": [
-            "Crying Ladies",
-            "Cinemartyrs",
-            "Batang West Side",
-            "Isda"
+            "Crying Ladies (2003)",
+            "Cinemartyrs (2025)",
+            "Batang West Side (2001)",
+            "Isda (2011)"
+          ]
+        }
+      ]
+    },
+    {
+      "puzzle_number": 2,
+      "date": "2026-12-06",
+      "categories": [
+        {
+          "id": "yellow",
+          "category": "SCREEN TO STAGE",
+          "color": "yellow",
+          "answers": [
+            "About Us But Not About Us (2022)",
+            "Bar Boys (2017)",
+            "Die Beautiful (2016)",
+            "Endo (2007)"
+          ]
+        },
+        {
+          "id": "green",
+          "category": "LEAD CHARACTER IS/WAS A TEACHER",
+          "color": "green",
+          "answers": [
+            "Balota (2024)",
+            "Caregiver (2008)",
+            "Mga Munting Tinig (2002)",
+            "Mila (2001)"
+          ]
+        },
+        {
+          "id": "blue",
+          "category": "PH SUBMISSION TO THE ACADEMY FOR INTERNATIONAL FEATURE",
+          "color": "blue",
+          "answers": [
+            "Ang Babae sa Septic Tank (2011)",
+            "Ang Pagdadalaga ni Maximo Oliveros (2005)",
+            "Iti Mapukpukaw (2023)",
+            "Mindanao (2019)"
+          ]
+        },
+        {
+          "id": "purple",
+          "category": "CINEMALAYA BEST FILMS",
+          "color": "purple",
+          "answers": [
+            "Bloom Where You Are Planted (2025)",
+            "John Denver Trending (2019)",
+            "Respeto (2017)",
+            "Transit (2013)"
           ]
         }
       ]
