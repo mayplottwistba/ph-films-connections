@@ -166,6 +166,7 @@ function validatePuzzle(puzzle) {
 // -----------------------------
 
 function startPuzzle(puzzle, showSolved = false) {
+  $("shareResultsBtn").classList.add("hidden");
   currentPuzzle = puzzle;
 
   selectedTiles = [];
@@ -577,6 +578,7 @@ function finishGame(won) {
   updateSubmitButton();
 
   $("gameOver").classList.remove("hidden");
+  $("shareResultsBtn").classList.remove("hidden");
 
   if (won) {
     saveSolvedPuzzle(currentPuzzle);
@@ -823,6 +825,14 @@ async function copyShareResults() {
 // EVENT LISTENERS
 // -----------------------------
 
+$("shareResultsBtn").addEventListener("click", openShareModal);
+
+$("closeShareBtn").addEventListener("click", closeShareModal);
+
+$("shareBackdrop").addEventListener("click", closeShareModal);
+
+$("copyShareBtn").addEventListener("click", copyShareResults);
+
 $("shuffleBtn").addEventListener("click", shuffleBoard);
 
 $("deselectBtn").addEventListener("click", deselectAll);
@@ -842,6 +852,7 @@ $("archiveBackdrop").addEventListener("click", closeArchive);
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     closeArchive();
+    closeShareModal();
   }
 });
 
