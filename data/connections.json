@@ -4,6 +4,56 @@
   "puzzles": [
     {
       "puzzle_number": 1,
+      "date": "2026-11-22",
+      "categories": [
+        {
+          "id": "yellow",
+          "category": "SCREEN TO STAGE",
+          "color": "yellow",
+          "answers": [
+            "About Us But Not About Us (2022)",
+            "Bar Boys (2017)",
+            "Die Beautiful (2016)",
+            "Endo (2007)"
+          ]
+        },
+        {
+          "id": "green",
+          "category": "LEAD CHARACTER IS/WAS A TEACHER",
+          "color": "green",
+          "answers": [
+            "Balota (2024)",
+            "Caregiver (2008)",
+            "Mga Munting Tinig (2002)",
+            "Mila (2001)"
+          ]
+        },
+        {
+          "id": "blue",
+          "category": "PH SUBMISSION TO THE ACADEMY FOR INTERNATIONAL FEATURE",
+          "color": "blue",
+          "answers": [
+            "Ang Babae sa Septic Tank (2011)",
+            "Ang Pagdadalaga ni Maximo Oliveros (2005)",
+            "Iti Mapukpukaw (2023)",
+            "Mindanao (2019)"
+          ]
+        },
+        {
+          "id": "purple",
+          "category": "CINEMALAYA BEST FILMS",
+          "color": "purple",
+          "answers": [
+            "Bloom Where You Are Planted (2025)",
+            "John Denver Trending (2019)",
+            "Respeto (2017)",
+            "Transit (2013)"
+          ]
+        }
+      ]
+    },
+    {
+      "puzzle_number": 2,
       "date": "2026-11-29",
       "categories": [
         {
@@ -48,56 +98,6 @@
             "Cinemartyrs (2025)",
             "Batang West Side (2001)",
             "Isda (2011)"
-          ]
-        }
-      ]
-    },
-    {
-      "puzzle_number": 2,
-      "date": "2026-12-06",
-      "categories": [
-        {
-          "id": "yellow",
-          "category": "SCREEN TO STAGE",
-          "color": "yellow",
-          "answers": [
-            "About Us But Not About Us (2022)",
-            "Bar Boys (2017)",
-            "Die Beautiful (2016)",
-            "Endo (2007)"
-          ]
-        },
-        {
-          "id": "green",
-          "category": "LEAD CHARACTER IS/WAS A TEACHER",
-          "color": "green",
-          "answers": [
-            "Balota (2024)",
-            "Caregiver (2008)",
-            "Mga Munting Tinig (2002)",
-            "Mila (2001)"
-          ]
-        },
-        {
-          "id": "blue",
-          "category": "PH SUBMISSION TO THE ACADEMY FOR INTERNATIONAL FEATURE",
-          "color": "blue",
-          "answers": [
-            "Ang Babae sa Septic Tank (2011)",
-            "Ang Pagdadalaga ni Maximo Oliveros (2005)",
-            "Iti Mapukpukaw (2023)",
-            "Mindanao (2019)"
-          ]
-        },
-        {
-          "id": "purple",
-          "category": "CINEMALAYA BEST FILMS",
-          "color": "purple",
-          "answers": [
-            "Bloom Where You Are Planted (2025)",
-            "John Denver Trending (2019)",
-            "Respeto (2017)",
-            "Transit (2013)"
           ]
         }
       ]
