@@ -166,7 +166,9 @@ function validatePuzzle(puzzle) {
 // -----------------------------
 
 function startPuzzle(puzzle, showSolved = false) {
+  // Hide Share Results by default.
   $("shareResultsBtn").classList.add("hidden");
+
   currentPuzzle = puzzle;
 
   selectedTiles = [];
@@ -191,9 +193,15 @@ function startPuzzle(puzzle, showSolved = false) {
 
   $("message").className = "message";
 
+  // PREVIOUSLY SOLVED PUZZLE
   if (viewOnly) {
-    message.textContent = "You have already solved this puzzle. Here are the answers.";
+    message.textContent =
+      "You have already solved this puzzle. Here are the answers.";
+
     gameFinished = true;
+
+    // Show Share Results even when viewing a solved puzzle.
+    $("shareResultsBtn").classList.remove("hidden");
 
     solvedCategories = [...puzzle.categories];
 
@@ -203,7 +211,9 @@ function startPuzzle(puzzle, showSolved = false) {
     renderHints();
 
     $("gameOver").classList.remove("hidden");
+
     $("gameOverTitle").textContent = "Puzzle solved!";
+
     $("gameOverText").textContent =
       "You can review all four connections below.";
 
@@ -213,7 +223,10 @@ function startPuzzle(puzzle, showSolved = false) {
     return;
   }
 
-  message.textContent = "Find four groups of four related films.";
+  // NEW / UNSOLVED PUZZLE
+  message.textContent =
+    "Find four groups of four related films.";
+
   message.className = "message";
 
   puzzle.categories.forEach((category, categoryIndex) => {
