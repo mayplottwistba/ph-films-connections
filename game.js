@@ -753,11 +753,11 @@ function generateShareText() {
 
   // Four rows in the requested color order.
   const resultGrid = [
-    "🩷🩷🩷🩷",
-    "🟩🟩🟩🟩",
-    "🟦🟦🟦🟦",
-    "🟨🟨🟨🟨"
-  ];
+  "🟣🟣🟣🟣",
+  "🟢🟢🟢🟢",
+  "🔵🔵🔵🔵",
+  "🟡🟡🟡🟡"
+];
 
   // One red circle for each mistake used.
   // White circles represent remaining attempts.
