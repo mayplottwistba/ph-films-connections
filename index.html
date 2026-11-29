@@ -12,31 +12,39 @@
 </head>
 <body>
 
+  <!-- TOP NAVIGATION -->
   <header class="topbar">
     <a class="brand" href="./">
-      <span><strong>CONNECTIONS</strong></span>
+      <span><strong>Peli</strong>KUNEK</span>
     </a>
 
-    <button id="previousPuzzlesBtn" class="archive-button">
-      Previous Puzzles <span aria-hidden="true">↗</span>
-    </button>
+    <a class="back-button" href="../">
+      ← Back to PelikuLARO
+    </a>
   </header>
 
   <main class="page-container">
 
+    <!-- INTRO -->
     <section class="intro">
       <p class="eyebrow">WEEKLY PUZZLE</p>
       <h1>Hanapin ang pagkakahalintulad</h1>
       <p class="intro-description">
         Find groups of four Filipino films that share something in common.
       </p>
+
+      <button id="previousPuzzlesBtn" class="archive-button" type="button">
+        Previous Puzzles <span aria-hidden="true">↗</span>
+      </button>
     </section>
 
+    <!-- PUZZLE HEADING -->
     <section class="puzzle-heading">
       <div>
         <p class="eyebrow">PUZZLE <span id="puzzleNumber">—</span></p>
         <h2 id="puzzleDate">Loading puzzle...</h2>
       </div>
+
       <div class="mistakes-container">
         <span class="mistakes-label">MISTAKES</span>
         <div id="mistakeDots" class="mistake-dots">
@@ -49,6 +57,7 @@
       Loading this week's puzzle...
     </div>
 
+    <!-- GAME LAYOUT -->
     <section class="game-layout">
 
       <div class="game-main">
@@ -63,18 +72,20 @@
           <button id="submitBtn" class="submit-button" disabled>Submit</button>
         </div>
 
+        <!-- GAME OVER -->
         <section id="gameOver" class="game-over hidden">
-  <p class="eyebrow">PUZZLE COMPLETE</p>
-  <h2 id="gameOverTitle">Well done!</h2>
-  <p id="gameOverText"></p>
+          <p class="eyebrow">PUZZLE COMPLETE</p>
+          <h2 id="gameOverTitle">Well done!</h2>
+          <p id="gameOverText"></p>
 
-  <button id="revealBtn" class="control-button">Reveal answers</button>
-  <button id="restartBtn" class="submit-button">Play again</button>
-  <button id="shareResultsBtn" class="share-button">↗ Share Results</button>
-</section>
+          <button id="revealBtn" class="control-button">Reveal answers</button>
+          <button id="restartBtn" class="submit-button">Play again</button>
+          <button id="shareResultsBtn" class="share-button">↗ Share Results</button>
+        </section>
 
       </div>
 
+      <!-- HINTS -->
       <aside class="hints-panel">
         <div class="hints-header">
           <div>
@@ -132,34 +143,34 @@
   </div>
 
   <!-- SHARE RESULTS MODAL -->
-<div id="shareModal" class="modal hidden">
-  <div class="modal-backdrop" id="shareBackdrop"></div>
+  <div id="shareModal" class="modal hidden">
+    <div class="modal-backdrop" id="shareBackdrop"></div>
 
-  <section class="share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
-    <div class="share-header">
-      <div>
-        <p class="eyebrow">SHOW OFF YOUR RESULTS</p>
-        <h2 id="shareTitle">Share Results</h2>
+    <section class="share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <div class="share-header">
+        <div>
+          <p class="eyebrow">SHOW OFF YOUR RESULTS</p>
+          <h2 id="shareTitle">Share Results</h2>
+        </div>
+
+        <button id="closeShareBtn" class="close-button" aria-label="Close">×</button>
       </div>
 
-      <button id="closeShareBtn" class="close-button" aria-label="Close">×</button>
-    </div>
+      <p class="share-description">
+        Copy your results and challenge your friends!
+      </p>
 
-    <p class="share-description">
-      Copy your results and challenge your friends!
-    </p>
+      <div class="share-copy-area">
+        <textarea id="shareText" readonly disabled></textarea>
 
-    <div class="share-copy-area">
-      <textarea id="shareText" readonly disabled></textarea>
+        <button id="copyShareBtn" class="copy-button" title="Copy results" aria-label="Copy results">
+          ⧉
+        </button>
+      </div>
 
-      <button id="copyShareBtn" class="copy-button" title="Copy results" aria-label="Copy results">
-        ⧉
-      </button>
-    </div>
+      <p id="copyFeedback" class="copy-feedback">Copy!</p>
+    </section>
+  </div>
 
-    <p id="copyFeedback" class="copy-feedback">Copy!</p>
-  </section>
-</div>
-  
 </body>
 </html>
