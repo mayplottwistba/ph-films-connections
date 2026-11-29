@@ -59,6 +59,7 @@ button:disabled {
 
 .brand strong {
   color: var(--pink);
+  font-weight: 600;
 }
 
 .brand-mark {
