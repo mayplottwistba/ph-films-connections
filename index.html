@@ -131,5 +131,35 @@
     </section>
   </div>
 
+  <!-- SHARE RESULTS MODAL -->
+<div id="shareModal" class="modal hidden">
+  <div class="modal-backdrop" id="shareBackdrop"></div>
+
+  <section class="share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="share-header">
+      <div>
+        <p class="eyebrow">SHOW OFF YOUR RESULTS</p>
+        <h2 id="shareTitle">Share Results</h2>
+      </div>
+
+      <button id="closeShareBtn" class="close-button" aria-label="Close">×</button>
+    </div>
+
+    <p class="share-description">
+      Copy your results and challenge your friends!
+    </p>
+
+    <div class="share-copy-area">
+      <textarea id="shareText" readonly disabled></textarea>
+
+      <button id="copyShareBtn" class="copy-button" title="Copy results" aria-label="Copy results">
+        ⧉
+      </button>
+    </div>
+
+    <p id="copyFeedback" class="copy-feedback">Copy!</p>
+  </section>
+</div>
+  
 </body>
 </html>
