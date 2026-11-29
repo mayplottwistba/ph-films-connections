@@ -778,3 +778,104 @@ button:focus-visible {
     padding: 21px;
   }
 }
+
+
+/* TOP NAVIGATION */
+.topbar {
+  width: 100%;
+  min-height: 72px;
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid #ededed;
+}
+
+.brand {
+  color: #ff2b85;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.brand strong {
+  font-weight: 800;
+}
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid #111;
+  color: #111;
+  background: #fff;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background .2s, color .2s;
+}
+
+.back-button:hover {
+  background: #111;
+  color: #fff;
+}
+
+/* PREVIOUS PUZZLES BELOW INTRO */
+.intro .archive-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 44px;
+  margin-top: 22px;
+  padding: 0 20px;
+  border: 1px solid #111;
+  background: #fff;
+  color: #111;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.intro .archive-button:hover {
+  background: #111;
+  color: #fff;
+}
+
+.intro .archive-button span {
+  color: #ff2b85;
+  font-size: 15px;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .topbar {
+    min-height: 60px;
+    padding: 0 18px;
+  }
+
+  .brand {
+    font-size: 15px;
+  }
+
+  .back-button {
+    min-height: 38px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+
+  .intro .archive-button {
+    margin-top: 18px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+}
+
