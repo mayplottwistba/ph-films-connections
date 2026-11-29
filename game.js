@@ -1,7 +1,4 @@
 
-/* =====================================
-   PH CINEMA CONNECTIONS
-===================================== */
 
 let currentPuzzle = null;
 let tiles = [];
@@ -18,9 +15,6 @@ const solvedGroups = document.getElementById("solvedGroups");
 const gameOver = document.getElementById("gameOver");
 const mistakeDots = document.getElementById("mistakeDots");
 
-// =====================================
-// LOAD DATABASE
-// =====================================
 
 async function loadDatabase() {
     try {
@@ -68,10 +62,6 @@ async function loadDatabase() {
     }
 }
 
-// =====================================
-// DATE HELPERS
-// =====================================
-
 function getLocalDate() {
     const now = new Date();
 
@@ -91,10 +81,6 @@ function formatDate(date) {
         year: "numeric"
     });
 }
-
-// =====================================
-// VALIDATE PUZZLE
-// =====================================
 
 function validatePuzzle(puzzle) {
     if (!Array.isArray(puzzle.categories) ||
@@ -118,10 +104,6 @@ function validatePuzzle(puzzle) {
     }
 }
 
-// =====================================
-// SHUFFLE
-// =====================================
-
 function shuffle(array) {
     const result = [...array];
 
@@ -135,9 +117,6 @@ function shuffle(array) {
     return result;
 }
 
-// =====================================
-// START GAME
-// =====================================
 
 function startGame() {
     if (!currentPuzzle) return;
@@ -166,9 +145,6 @@ function startGame() {
     renderBoard();
 }
 
-// =====================================
-// RENDER BOARD
-// =====================================
 
 function renderBoard() {
     board.innerHTML = "";
@@ -197,10 +173,6 @@ function renderBoard() {
         selected.length !== 4 || gameFinished;
 }
 
-// =====================================
-// SELECT / DESELECT
-// =====================================
-
 function selectTile(index) {
     if (gameFinished) return;
 
@@ -216,10 +188,6 @@ function selectTile(index) {
 
     renderBoard();
 }
-
-// =====================================
-// CHECK ANSWER
-// =====================================
 
 function checkAnswer() {
     if (selected.length !== 4 || gameFinished) return;
@@ -269,8 +237,8 @@ function checkAnswer() {
         const oneAway = Object.values(counts).includes(3);
 
         message.textContent = oneAway
-            ? "One away!"
-            : "Not quite. Try again.";
+            ? "Isang mali"
+            : "Mali.";
 
         selected = [];
 
@@ -282,9 +250,6 @@ function checkAnswer() {
     }
 }
 
-// =====================================
-// UPDATE MISTAKE DOTS
-// =====================================
 
 function updateMistakes() {
     const dots = mistakeDots.querySelectorAll("span");
@@ -294,9 +259,6 @@ function updateMistakes() {
     });
 }
 
-// =====================================
-// SHOW SOLVED GROUP
-// =====================================
 
 function showSolvedGroup(groupIndex) {
     const group = currentPuzzle.categories[groupIndex];
@@ -316,10 +278,6 @@ function showSolvedGroup(groupIndex) {
 
     solvedGroups.appendChild(card);
 }
-
-// =====================================
-// FINISH GAME
-// =====================================
 
 function finishGame(won) {
     gameFinished = true;
@@ -343,10 +301,6 @@ function finishGame(won) {
     submitBtn.disabled = true;
 }
 
-// =====================================
-// REVEAL ANSWERS
-// =====================================
-
 function revealAnswers() {
     currentPuzzle.categories.forEach((group, index) => {
         if (!solved.includes(index)) {
@@ -364,10 +318,6 @@ function revealAnswers() {
     submitBtn.disabled = true;
 }
 
-// =====================================
-// SHUFFLE BUTTON
-// =====================================
-
 document.getElementById("shuffleBtn")
     .addEventListener("click", () => {
 
@@ -379,10 +329,6 @@ document.getElementById("shuffleBtn")
         renderBoard();
     });
 
-// =====================================
-// DESELECT BUTTON
-// =====================================
-
 document.getElementById("deselectBtn")
     .addEventListener("click", () => {
 
@@ -393,29 +339,14 @@ document.getElementById("deselectBtn")
         renderBoard();
     });
 
-// =====================================
-// SUBMIT BUTTON
-// =====================================
-
 submitBtn.addEventListener("click", checkAnswer);
-
-// =====================================
-// REVEAL BUTTON
-// =====================================
 
 document.getElementById("revealBtn")
     .addEventListener("click", revealAnswers);
 
-// =====================================
-// RESTART BUTTON
-// =====================================
-
 document.getElementById("restartBtn")
     .addEventListener("click", startGame);
 
-// =====================================
-// NO PUZZLE AVAILABLE
-// =====================================
 
 function showUnavailable() {
     board.innerHTML = "";
@@ -430,8 +361,5 @@ function showUnavailable() {
     document.getElementById("deselectBtn").disabled = true;
 }
 
-// =====================================
-// INITIALIZE
-// =====================================
 
 loadDatabase();
