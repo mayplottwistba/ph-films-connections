@@ -5,94 +5,223 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Connections | PH Cinema Games</title>
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="PH Cinema Connections - Find the connection between Filipino films.">
+
+    <title>PelikuLARO | CONNECTIONS</title>
+
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@500;600;700;800;900&display=swap"
-          rel="stylesheet">
-
-    <link rel="stylesheet" href="style.css">
+    <script src="./game.js" defer></script>
 </head>
 
 <body>
 
 <main class="game-container">
 
+
     <header class="header">
-        <a href="../index.html" class="back-link">← PelikuLARO</a>
-        <div class="brand">CONNECTIONS</div>
+
+        <a href="../index.html" class="back-link">
+            ← PelikuLARO
+        </a>
+
+        <div class="header-title">
+            <h1>CONNECTIONS</h1>
+        </div>
+
         <div class="puzzle-meta">
             <span id="puzzleNumber">PUZZLE #---</span>
             <span id="puzzleDate">---</span>
         </div>
+
     </header>
 
-    <section class="intro">
-        <h1>Hanapin ang pagkakahalintulad</h1>
-        <p>
-            Group four films that share something in common.
-            Find all four categories to win.
-        </p>
-    </section>
 
-    <section class="game-info">
-        <div class="mistakes">
-            <span class="info-label">MISTAKES REMAINING</span>
-            <div id="mistakeDots" class="mistake-dots">
-                <span></span>
-                <span></span>
-                <span></span>
-                <span></span>
+    <!-- GAME LAYOUT -->
+    <div class="game-layout">
+
+        <!-- LEFT PANE -->
+        <section class="game-main">
+
+            <section class="intro">
+
+                <h2>Hanapin ang pagkakahalintulad.</h2>
+
+                <p>
+                    Group four films that share something in common.
+                    Find all four categories to win.
+                </p>
+
+            </section>
+
+
+            <!-- GAME STATUS -->
+            <section class="game-info">
+
+                <div class="mistakes">
+
+                    <span class="info-label">
+                        MISTAKES REMAINING
+                    </span>
+
+                    <div id="mistakeDots" class="mistake-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                </div>
+
+                <div id="message" class="game-message">
+                    Select four films and submit.
+                </div>
+
+            </section>
+
+
+            <!-- SOLVED CATEGORIES -->
+            <section
+                id="solvedGroups"
+                class="solved-groups">
+            </section>
+
+
+            <!-- GAME BOARD -->
+            <section
+                id="board"
+                class="board">
+            </section>
+
+
+            <!-- CONTROLS -->
+            <section class="controls">
+
+                <button
+                    type="button"
+                    id="shuffleBtn"
+                    class="secondary-button">
+                    Shuffle
+                </button>
+
+                <button
+                    type="button"
+                    id="deselectBtn"
+                    class="secondary-button">
+                    Deselect All
+                </button>
+
+                <button
+                    type="button"
+                    id="submitBtn"
+                    class="primary-button"
+                    disabled>
+                    Submit
+                </button>
+
+            </section>
+
+
+            <!-- GAME OVER -->
+            <section
+                id="gameOver"
+                class="game-over hidden">
+
+                <h2 id="gameOverTitle">
+                    Game Over!
+                </h2>
+
+                <p id="gameOverText"></p>
+
+                <div class="game-over-buttons">
+
+                    <button
+                        type="button"
+                        id="revealBtn"
+                        class="secondary-button">
+                        Reveal Answers
+                    </button>
+
+                    <button
+                        type="button"
+                        id="restartBtn"
+                        class="primary-button">
+                        Play Again
+                    </button>
+
+                </div>
+
+            </section>
+
+        </section>
+
+
+        <!-- RIGHT PANE: HINTS -->
+        <aside class="hints-panel">
+
+            <div class="hints-header">
+
+                <span class="hints-eyebrow">
+                    NEED SOME HELP?
+                </span>
+
+                <h2>Hints</h2>
+
+                <p>
+                    Stuck on a category? Reveal a hint to help
+                    you find the connection.
+                </p>
+
             </div>
-        </div>
 
-        <div class="game-message" id="message" aria-live="polite">
-            Select four films and submit.
-        </div>
-    </section>
 
-    <!-- SOLVED CATEGORIES -->
-    <section id="solvedGroups" class="solved-groups"></section>
+            <!-- HINT COUNTER -->
+            <div class="hints-counter">
 
-    <!-- GAME BOARD -->
-    <section id="board" class="board"></section>
+                <span>AVAILABLE HINTS</span>
 
-    <!-- CONTROLS -->
-    <section class="controls">
-        <button id="shuffleBtn" class="secondary-button">
-            Shuffle
-        </button>
+                <strong id="hintsRemaining">
+                    4 / 4
+                </strong>
 
-        <button id="deselectBtn" class="secondary-button">
-            Deselect All
-        </button>
+            </div>
 
-        <button id="submitBtn" class="primary-button" disabled>
-            Submit
-        </button>
-    </section>
 
-    <!-- GAME OVER -->
-    <section id="gameOver" class="game-over hidden">
+            <!-- REVEALED HINTS -->
+            <div
+                id="revealedHints"
+                class="revealed-hints">
+            </div>
 
-        <h2 id="gameOverTitle">Game Over!</h2>
 
-        <p id="gameOverText"></p>
+            <!-- AVAILABLE HINT BUTTONS -->
+            <div
+                id="availableHints"
+                class="available-hints">
+            </div>
 
-        <button id="revealBtn" class="secondary-button">
-            Reveal Answers
-        </button>
 
-        <button id="restartBtn" class="primary-button">
-            Play Again
-        </button>
+            <!-- TIP -->
+            <div class="hints-note">
 
-    </section>
+                <span>TIP</span>
+
+                Each category can only be revealed once.
+                Correctly guessed categories are automatically
+                added to your revealed categories.
+
+            </div>
+
+        </aside>
+
+    </div>
+
 </main>
-
-<script src="game.js"></script>
 
 </body>
 </html>
