@@ -1,896 +1,760 @@
 
-/* =========================================
-   PH CINEMA CONNECTIONS
-   Main Game Script
-========================================= */
+const DATABASE_URL = "./connections.json";
 
+const SOLVED_STORAGE_KEY = "phConnectionsSolved";
 
-/* =========================================
-   GAME VARIABLES
-========================================= */
-
+let puzzles = [];
 let currentPuzzle = null;
-
 let tiles = [];
-
-let selected = [];
-
-let solved = [];
-
-let revealedHints = new Set();
-
-let mistakes = 4;
-
+let selectedTiles = [];
+let solvedCategories = [];
+let revealedHints = [];
+let mistakes = 0;
 let gameFinished = false;
+let viewOnly = false;
 
+// -----------------------------
+// ELEMENTS
+// -----------------------------
 
-/* =========================================
-   DOM ELEMENTS
-========================================= */
+const $ = (id) => document.getElementById(id);
 
-const board = document.getElementById("board");
+const board = $("board");
+const message = $("message");
+const solvedGroups = $("solvedGroups");
+const submitBtn = $("submitBtn");
+const gameOver = $("gameOver");
+const gameOverTitle = $("gameOverTitle");
+const gameOverText = $("gameOverText");
 
-const message = document.getElementById("message");
+// -----------------------------
+// STORAGE
+// -----------------------------
 
-const submitBtn = document.getElementById("submitBtn");
-
-const solvedGroups = document.getElementById("solvedGroups");
-
-const gameOver = document.getElementById("gameOver");
-
-const mistakeDots = document.getElementById("mistakeDots");
-
-const revealedHintsContainer =
-    document.getElementById("revealedHints");
-
-const availableHintsContainer =
-    document.getElementById("availableHints");
-
-const hintsRemaining =
-    document.getElementById("hintsRemaining");
-
-const puzzleNumber =
-    document.getElementById("puzzleNumber");
-
-const puzzleDate =
-    document.getElementById("puzzleDate");
-
-
-/* =========================================
-   LOAD DATABASE
-========================================= */
-
-async function loadDatabase() {
-
-    try {
-
-        const response = await fetch("./connections.json", {
-            cache: "no-store"
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                "Could not load connections.json"
-            );
-        }
-
-        const data = await response.json();
-
-        if (!Array.isArray(data.puzzles)) {
-            throw new Error(
-                "Invalid database format."
-            );
-        }
-
-        const today = getLocalDate();
-
-        currentPuzzle = data.puzzles.find(
-            puzzle => puzzle.date === today
-        );
-
-        if (!currentPuzzle) {
-
-            showUnavailable();
-
-            return;
-        }
-
-        validatePuzzle(currentPuzzle);
-
-        puzzleNumber.textContent =
-            `PUZZLE #${String(
-                currentPuzzle.puzzle_number
-            ).padStart(3, "0")}`;
-
-        puzzleDate.textContent =
-            formatDate(currentPuzzle.date);
-
-        startGame();
-
-    } catch (error) {
-
-        console.error(error);
-
-        board.innerHTML = "";
-
-        message.textContent =
-            "Unable to load today's puzzle. Please try again.";
-
-    }
-
+function getSolvedPuzzles() {
+  try {
+    return JSON.parse(localStorage.getItem(SOLVED_STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
 }
 
+function isPuzzleSolved(puzzle) {
+  return getSolvedPuzzles().includes(puzzle.date);
+}
 
-/* =========================================
-   DATE FUNCTIONS
-========================================= */
+function saveSolvedPuzzle(puzzle) {
+  const solved = getSolvedPuzzles();
+
+  if (!solved.includes(puzzle.date)) {
+    solved.push(puzzle.date);
+    localStorage.setItem(SOLVED_STORAGE_KEY, JSON.stringify(solved));
+  }
+}
+
+// -----------------------------
+// DATE HELPERS
+// -----------------------------
 
 function getLocalDate() {
+  const now = new Date();
 
-    const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
 
-    const year = now.getFullYear();
-
-    const month = String(
-        now.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-        now.getDate()
-    ).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-
+  return `${year}-${month}-${day}`;
 }
 
+function formatDate(dateString) {
+  const date = new Date(`${dateString}T00:00:00`);
 
-function formatDate(date) {
+  return date.toLocaleDateString("en-PH", {
+    month: "long",
+    day: "numeric",
+    year: "numeric"
+  });
+}
 
-    const parsed = new Date(`${date}T00:00:00`);
+// -----------------------------
+// LOAD DATABASE
+// -----------------------------
 
-    return parsed.toLocaleDateString("en-PH", {
-        month: "long",
-        day: "numeric",
-        year: "numeric"
+async function loadDatabase() {
+  try {
+    message.textContent = "Loading puzzles...";
+
+    const response = await fetch(DATABASE_URL, {
+      cache: "no-store"
     });
 
+    if (!response.ok) {
+      throw new Error("Could not load connections.json.");
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.puzzles)) {
+      throw new Error("Invalid puzzle database.");
+    }
+
+    puzzles = data.puzzles
+      .filter(validatePuzzle)
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    if (!puzzles.length) {
+      throw new Error("No valid puzzles found.");
+    }
+
+    // Automatically load the newest puzzle dated today or earlier.
+    const today = getLocalDate();
+
+    const latestPuzzle = puzzles.find(
+      puzzle => puzzle.date <= today
+    );
+
+    if (!latestPuzzle) {
+      throw new Error("No puzzle is available yet.");
+    }
+
+    startPuzzle(latestPuzzle, isPuzzleSolved(latestPuzzle));
+
+  } catch (error) {
+    console.error(error);
+    message.textContent =
+      "Unable to load the puzzles. Please check your connections.json file.";
+    message.className = "message error";
+  }
 }
 
-
-/* =========================================
-   VALIDATE PUZZLE
-========================================= */
+// -----------------------------
+// VALIDATE PUZZLE
+// -----------------------------
 
 function validatePuzzle(puzzle) {
+  if (!puzzle || typeof puzzle !== "object") return false;
 
+  if (!puzzle.date || !Array.isArray(puzzle.categories)) {
+    return false;
+  }
+
+  if (puzzle.categories.length !== 4) {
+    return false;
+  }
+
+  const allAnswers = [];
+
+  for (const category of puzzle.categories) {
     if (
-        !Array.isArray(puzzle.categories) ||
-        puzzle.categories.length !== 4
+      !category.category ||
+      !Array.isArray(category.answers) ||
+      category.answers.length !== 4
     ) {
-
-        throw new Error(
-            "Puzzle must have exactly four categories."
-        );
-
+      return false;
     }
 
-    puzzle.categories.forEach(category => {
+    allAnswers.push(...category.answers);
+  }
 
-        if (
-            !Array.isArray(category.answers) ||
-            category.answers.length !== 4
-        ) {
-
-            throw new Error(
-                "Each category must contain four answers."
-            );
-
-        }
-
-        if (
-            typeof category.category !== "string" ||
-            !category.category.trim()
-        ) {
-
-            throw new Error(
-                "Each category needs a category name."
-            );
-
-        }
-
-    });
-
-    const allAnswers = puzzle.categories.flatMap(
-        category => category.answers
-    );
-
-    if (new Set(allAnswers).size !== 16) {
-
-        throw new Error(
-            "All 16 film titles must be unique."
-        );
-
-    }
-
+  return new Set(allAnswers.map(
+    answer => String(answer).trim().toLowerCase()
+  )).size === 16;
 }
 
+// -----------------------------
+// START PUZZLE
+// -----------------------------
 
-/* =========================================
-   SHUFFLE FUNCTION
-========================================= */
+function startPuzzle(puzzle, showSolved = false) {
+  currentPuzzle = puzzle;
 
-function shuffle(array) {
+  selectedTiles = [];
+  solvedCategories = [];
+  revealedHints = [];
+  mistakes = 0;
+  gameFinished = false;
+  viewOnly = showSolved;
 
-    const result = [...array];
+  tiles = [];
 
-    for (
-        let i = result.length - 1;
-        i > 0;
-        i--
-    ) {
+  $("puzzleNumber").textContent =
+    puzzle.puzzle_number ?? "—";
 
-        const j = Math.floor(
-            Math.random() * (i + 1)
-        );
+  $("puzzleDate").textContent =
+    formatDate(puzzle.date);
 
-        [result[i], result[j]] =
-            [result[j], result[i]];
+  $("gameOver").classList.add("hidden");
 
-    }
+  $("revealBtn").classList.remove("hidden");
+  $("restartBtn").classList.remove("hidden");
 
-    return result;
+  $("message").className = "message";
 
-}
+  if (viewOnly) {
+    message.textContent = "You have already solved this puzzle. Here are the answers.";
+    gameFinished = true;
 
+    solvedCategories = [...puzzle.categories];
 
-/* =========================================
-   START GAME
-========================================= */
-
-function startGame() {
-
-    if (!currentPuzzle) return;
-
-    tiles = shuffle(
-
-        currentPuzzle.categories.flatMap(
-            (category, categoryIndex) =>
-
-                category.answers.map(answer => ({
-
-                    answer: answer,
-
-                    groupIndex: categoryIndex
-
-                }))
-
-        )
-
-    );
-
-    selected = [];
-
-    solved = [];
-
-    revealedHints = new Set();
-
-    mistakes = 4;
-
-    gameFinished = false;
-
-    solvedGroups.innerHTML = "";
-
-    board.innerHTML = "";
-
-    gameOver.classList.add("hidden");
-
-    message.textContent =
-        "Select four films and submit.";
-
-    updateMistakes();
-
+    renderAllSolvedGroups();
     renderBoard();
-
+    renderMistakes();
     renderHints();
 
-    document.getElementById("shuffleBtn").disabled = false;
+    $("gameOver").classList.remove("hidden");
+    $("gameOverTitle").textContent = "Puzzle solved!";
+    $("gameOverText").textContent =
+      "You can review all four connections below.";
 
-    document.getElementById("deselectBtn").disabled = false;
+    $("revealBtn").classList.add("hidden");
+    $("restartBtn").classList.add("hidden");
 
+    return;
+  }
+
+  message.textContent = "Find four groups of four related films.";
+  message.className = "message";
+
+  puzzle.categories.forEach((category, categoryIndex) => {
+    category.answers.forEach((answer, answerIndex) => {
+      tiles.push({
+        id: `${categoryIndex}-${answerIndex}`,
+        title: answer,
+        categoryIndex
+      });
+    });
+  });
+
+  shuffleArray(tiles);
+
+  renderBoard();
+  renderSolvedGroups();
+  renderMistakes();
+  renderHints();
+  updateSubmitButton();
+
+  $("gameOver").classList.add("hidden");
 }
 
+// -----------------------------
+// SHUFFLE
+// -----------------------------
 
-/* =========================================
-   RENDER GAME BOARD
-========================================= */
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+
+  return array;
+}
+
+function shuffleBoard() {
+  if (gameFinished || viewOnly) return;
+
+  shuffleArray(tiles);
+  renderBoard();
+}
+
+// -----------------------------
+// RENDER BOARD
+// -----------------------------
 
 function renderBoard() {
+  board.innerHTML = "";
 
-    board.innerHTML = "";
+  const remainingTiles = tiles.filter(tile => {
+    return !solvedCategories.some(category =>
+      category.answers.some(answer =>
+        answer.toLowerCase() === tile.title.toLowerCase()
+      )
+    );
+  });
 
-    tiles.forEach((tile, index) => {
+  remainingTiles.forEach(tile => {
+    const button = document.createElement("button");
 
-        const button = document.createElement("button");
+    button.className = "tile";
+    button.textContent = tile.title;
+    button.type = "button";
+    button.dataset.id = tile.id;
 
-        button.type = "button";
-
-        button.className = "tile";
-
-        button.textContent = tile.answer;
-
-        if (selected.includes(index)) {
-
-            button.classList.add("selected");
-
-        }
-
-        button.disabled = gameFinished;
-
-        button.addEventListener("click", () => {
-
-            selectTile(index);
-
-        });
-
-        board.appendChild(button);
-
-    });
-
-
-    submitBtn.disabled =
-        selected.length !== 4 || gameFinished;
-
-}
-
-
-/* =========================================
-   SELECT / DESELECT TILE
-========================================= */
-
-function selectTile(index) {
-
-    if (gameFinished) return;
-
-    if (selected.includes(index)) {
-
-        selected = selected.filter(
-            selectedIndex => selectedIndex !== index
-        );
-
+    if (selectedTiles.includes(tile.id)) {
+      button.classList.add("selected");
+      button.setAttribute("aria-pressed", "true");
     } else {
-
-        if (selected.length >= 4) return;
-
-        selected.push(index);
-
+      button.setAttribute("aria-pressed", "false");
     }
 
-    renderBoard();
+    if (viewOnly || gameFinished) {
+      button.disabled = true;
+    } else {
+      button.addEventListener("click", () => {
+        selectTile(tile.id);
+      });
+    }
 
+    board.appendChild(button);
+  });
+
+  if (viewOnly) {
+    board.innerHTML = "";
+  }
 }
 
+// -----------------------------
+// SELECT / DESELECT
+// -----------------------------
 
-/* =========================================
-   CHECK ANSWER
-========================================= */
+function selectTile(tileId) {
+  if (gameFinished || viewOnly) return;
+
+  if (selectedTiles.includes(tileId)) {
+    selectedTiles = selectedTiles.filter(id => id !== tileId);
+  } else {
+    if (selectedTiles.length >= 4) return;
+
+    selectedTiles.push(tileId);
+  }
+
+  renderBoard();
+  updateSubmitButton();
+}
+
+function deselectAll() {
+  if (gameFinished || viewOnly) return;
+
+  selectedTiles = [];
+
+  renderBoard();
+  updateSubmitButton();
+}
+
+function updateSubmitButton() {
+  submitBtn.disabled =
+    selectedTiles.length !== 4 ||
+    gameFinished ||
+    viewOnly;
+}
+
+// -----------------------------
+// CHECK ANSWER
+// -----------------------------
 
 function checkAnswer() {
+  if (
+    gameFinished ||
+    viewOnly ||
+    selectedTiles.length !== 4
+  ) return;
 
-    if (
-        selected.length !== 4 ||
-        gameFinished
-    ) return;
+  const selected = tiles.filter(tile =>
+    selectedTiles.includes(tile.id)
+  );
 
+  const selectedCategoryIndexes = selected.map(
+    tile => tile.categoryIndex
+  );
 
-    const groupIndexes = selected.map(
-        index => tiles[index].groupIndex
-    );
+  const firstCategory = selectedCategoryIndexes[0];
 
+  const isCorrect = selectedCategoryIndexes.every(
+    index => index === firstCategory
+  );
 
-    const allSame = groupIndexes.every(
-        index => index === groupIndexes[0]
-    );
+  if (isCorrect) {
+    const category = currentPuzzle.categories[firstCategory];
 
-
-    if (allSame) {
-
-        const groupIndex = groupIndexes[0];
-
-        if (solved.includes(groupIndex)) return;
-
-
-        // CORRECT ANSWER
-
-        solved.push(groupIndex);
-
-        showSolvedGroup(groupIndex);
-
-
-        // REMOVE ANSWERS FROM BOARD
-
-        tiles = tiles.filter(
-            tile => tile.groupIndex !== groupIndex
-        );
-
-
-        selected = [];
-
-
-        // UPDATE HINTS
-
-        renderHints();
-
-
-        message.textContent =
-            "Correct! You found a connection.";
-
-
-        renderBoard();
-
-
-        // CHECK WIN
-
-        if (solved.length === 4) {
-
-            finishGame(true);
-
-        }
-
-    } else {
-
-        // WRONG ANSWER
-
-        mistakes--;
-
-        updateMistakes();
-
-
-        const counts = {};
-
-        groupIndexes.forEach(index => {
-
-            counts[index] =
-                (counts[index] || 0) + 1;
-
-        });
-
-
-        const oneAway =
-            Object.values(counts).includes(3);
-
-
-        message.textContent = oneAway
-            ? "One away!"
-            : "Not quite. Try again.";
-
-
-        selected = [];
-
-        renderBoard();
-
-
-        if (mistakes <= 0) {
-
-            finishGame(false);
-
-        }
-
+    if (!solvedCategories.includes(category)) {
+      solvedCategories.push(category);
     }
 
+    selectedTiles = [];
+
+    message.textContent = "Correct! You found a connection.";
+    message.className = "message success";
+
+    renderSolvedGroups();
+    renderBoard();
+    renderHints();
+    updateSubmitButton();
+
+    if (solvedCategories.length === 4) {
+      finishGame(true);
+    }
+
+    return;
+  }
+
+  // Check whether the guess has exactly three correct films.
+  const isOneAway = selectedCategoryIndexes.some(index => {
+    return selectedCategoryIndexes.filter(
+      value => value === index
+    ).length === 3;
+  });
+
+  mistakes++;
+  selectedTiles = [];
+
+  renderBoard();
+  renderMistakes();
+  updateSubmitButton();
+
+  if (isOneAway) {
+    message.textContent = "One away! You're very close.";
+    message.className = "message error";
+  } else {
+    message.textContent = "Not quite. Try another combination.";
+    message.className = "message error";
+  }
+
+  if (mistakes >= 4) {
+    finishGame(false);
+  }
 }
 
+// -----------------------------
+// SOLVED GROUPS
+// -----------------------------
 
-/* =========================================
-   UPDATE MISTAKE DOTS
-========================================= */
+function renderSolvedGroups() {
+  solvedGroups.innerHTML = "";
 
-function updateMistakes() {
+  solvedCategories.forEach(category => {
+    const group = document.createElement("div");
 
-    const dots = mistakeDots.querySelectorAll("span");
+    group.className =
+      `solved-group ${category.color || "yellow"}`;
 
-    dots.forEach((dot, index) => {
+    const name = document.createElement("div");
+    name.className = "category-name";
+    name.textContent = category.category;
 
-        dot.classList.toggle(
-            "used",
-            index >= mistakes
-        );
+    const answers = document.createElement("div");
+    answers.className = "category-answers";
+    answers.textContent = category.answers.join(" · ");
 
-    });
+    group.appendChild(name);
+    group.appendChild(answers);
 
+    solvedGroups.appendChild(group);
+  });
 }
 
+function renderAllSolvedGroups() {
+  solvedGroups.innerHTML = "";
 
-/* =========================================
-   SHOW SOLVED CATEGORY
-========================================= */
+  currentPuzzle.categories.forEach(category => {
+    const group = document.createElement("div");
 
-function showSolvedGroup(groupIndex) {
+    group.className =
+      `solved-group ${category.color || "yellow"}`;
 
-    const group =
-        currentPuzzle.categories[groupIndex];
+    const name = document.createElement("div");
+    name.className = "category-name";
+    name.textContent = category.category;
 
+    const answers = document.createElement("div");
+    answers.className = "category-answers";
+    answers.textContent = category.answers.join(" · ");
 
-    const card = document.createElement("div");
+    group.appendChild(name);
+    group.appendChild(answers);
 
-    card.className =
-        `solved-group ${group.color || ""}`;
-
-
-    const title = document.createElement("h3");
-
-    title.textContent = group.category;
-
-
-    const answers = document.createElement("p");
-
-    answers.textContent =
-        group.answers.join(" • ");
-
-
-    card.appendChild(title);
-
-    card.appendChild(answers);
-
-
-    solvedGroups.appendChild(card);
-
+    solvedGroups.appendChild(group);
+  });
 }
 
+// -----------------------------
+// MISTAKES
+// -----------------------------
 
-/* =========================================
-   HINT SYSTEM
-========================================= */
+function renderMistakes() {
+  const dots = $("mistakeDots").querySelectorAll("span");
+
+  dots.forEach((dot, index) => {
+    dot.classList.toggle("used", index < mistakes);
+  });
+}
+
+// -----------------------------
+// HINTS
+// -----------------------------
 
 function renderHints() {
-
-    revealedHintsContainer.innerHTML = "";
-
-    availableHintsContainer.innerHTML = "";
-
-
-    // DISPLAY FOUND AND REVEALED CATEGORIES
-
-    currentPuzzle.categories.forEach(
-        (group, index) => {
-
-            const isSolved =
-                solved.includes(index);
-
-            const isRevealed =
-                revealedHints.has(index);
-
-
-            if (!isSolved && !isRevealed) {
-                return;
-            }
-
-
-            const card = document.createElement("div");
-
-            card.className = isSolved
-                ? "hint-revealed found"
-                : "hint-revealed";
-
-
-            const status = document.createElement("span");
-
-            status.textContent = isSolved
-                ? "✓ CATEGORY FOUND"
-                : "HINT REVEALED";
-
-
-            const title = document.createElement("strong");
-
-            title.textContent = group.category;
-
-
-            card.appendChild(status);
-
-            card.appendChild(title);
-
-
-            revealedHintsContainer.appendChild(card);
-
-        }
-    );
-
-
-    // DISPLAY AVAILABLE HINTS
-
-    currentPuzzle.categories.forEach(
-        (group, index) => {
-
-            if (
-                solved.includes(index) ||
-                revealedHints.has(index)
-            ) {
-
-                return;
-
-            }
-
-
-            const button = document.createElement("button");
-
-            button.type = "button";
-
-            button.className = "hint-button";
-
-
-            const label = document.createElement("span");
-
-            label.textContent = "REVEAL HINT";
-
-
-            const arrow = document.createElement("span");
-
-            arrow.textContent = "↗";
-
-
-            button.appendChild(label);
-
-            button.appendChild(arrow);
-
-
-            button.disabled = gameFinished;
-
-
-            button.addEventListener("click", () => {
-
-                revealHint(index);
-
-            });
-
-
-            availableHintsContainer.appendChild(button);
-
-        }
-    );
-
-
-    // UPDATE COUNTER
-
-    const remaining =
-        currentPuzzle.categories.filter(
-            (group, index) =>
-
-                !solved.includes(index) &&
-                !revealedHints.has(index)
-
-        ).length;
-
-
-    hintsRemaining.textContent =
-        `${remaining} / 4`;
-
-
-    // EMPTY STATE
-
-    if (remaining === 0) {
-
-        const empty = document.createElement("div");
-
-        empty.className = "no-hints";
-
-        empty.textContent =
-            "All categories have been revealed!";
-
-        availableHintsContainer.appendChild(empty);
-
+  const revealedContainer = $("revealedHints");
+  const availableContainer = $("availableHints");
+
+  revealedContainer.innerHTML = "";
+  availableContainer.innerHTML = "";
+
+  if (viewOnly) {
+    $("hintsRemaining").textContent = "0 LEFT";
+    return;
+  }
+
+  currentPuzzle.categories.forEach((category, index) => {
+    const alreadySolved = solvedCategories.includes(category);
+    const alreadyRevealed = revealedHints.includes(index);
+
+    if (alreadySolved) {
+      return;
     }
 
+    if (alreadyRevealed) {
+      const card = document.createElement("div");
+      card.className = "hint-card";
+
+      const title = document.createElement("strong");
+      title.textContent = "HINT REVEALED";
+
+      const description = document.createElement("span");
+      description.textContent = category.category;
+
+      card.appendChild(title);
+      card.appendChild(description);
+
+      revealedContainer.appendChild(card);
+      return;
+    }
+
+    const button = document.createElement("button");
+    button.className = "hint-button";
+    button.type = "button";
+
+    const label = document.createElement("span");
+    label.textContent = "＋";
+
+    button.textContent = "Reveal a category hint";
+    button.appendChild(label);
+
+    button.addEventListener("click", () => {
+      revealHint(index);
+    });
+
+    availableContainer.appendChild(button);
+  });
+
+  const remaining = 4 - revealedHints.length;
+
+  $("hintsRemaining").textContent =
+    `${remaining} LEFT`;
+
+  if (availableContainer.children.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "archive-empty";
+    empty.textContent = "No more hints available.";
+    availableContainer.appendChild(empty);
+  }
 }
-
-
-/* =========================================
-   REVEAL ONE HINT
-========================================= */
 
 function revealHint(index) {
+  if (gameFinished || viewOnly) return;
 
-    if (gameFinished) return;
+  if (revealedHints.includes(index)) return;
 
-    if (
-        solved.includes(index) ||
-        revealedHints.has(index)
-    ) return;
+  const category = currentPuzzle.categories[index];
 
+  if (solvedCategories.includes(category)) return;
 
-    revealedHints.add(index);
+  revealedHints.push(index);
 
+  renderHints();
 
-    renderHints();
-
-
-    message.textContent =
-        "A category hint has been revealed.";
-
+  message.textContent = "A category hint has been revealed.";
+  message.className = "message success";
 }
 
-
-/* =========================================
-   FINISH GAME
-========================================= */
+// -----------------------------
+// FINISH GAME
+// -----------------------------
 
 function finishGame(won) {
+  gameFinished = true;
+  selectedTiles = [];
 
-    gameFinished = true;
+  renderBoard();
+  updateSubmitButton();
 
+  $("gameOver").classList.remove("hidden");
 
-    renderBoard();
+  if (won) {
+    saveSolvedPuzzle(currentPuzzle);
 
-    renderHints();
+    message.textContent = "Congratulations! You found all four connections.";
+    message.className = "message success";
 
+    gameOverTitle.textContent = "Perfectly connected!";
+    gameOverText.textContent =
+      "You successfully solved all four categories.";
 
-    gameOver.classList.remove("hidden");
+    $("revealBtn").classList.add("hidden");
+    $("restartBtn").classList.add("hidden");
 
+  } else {
+    message.textContent = "Game over! You've used all four mistakes.";
+    message.className = "message error";
 
-    document.getElementById("gameOverTitle").textContent =
-        won ? "Perfect!" : "Game Over!";
+    gameOverTitle.textContent = "Out of mistakes!";
+    gameOverText.textContent =
+      "You can reveal the answers and review the four categories.";
 
-
-    document.getElementById("gameOverText").textContent =
-        won
-            ? `You solved Puzzle #${currentPuzzle.puzzle_number}!`
-            : "You ran out of attempts. Better luck next time!";
-
-
-    message.textContent = won
-        ? "You know your Philippine cinema!"
-        : "Game over!";
-
-
-    submitBtn.disabled = true;
-
-    document.getElementById("shuffleBtn").disabled = true;
-
-    document.getElementById("deselectBtn").disabled = true;
-
+    $("revealBtn").classList.remove("hidden");
+    $("restartBtn").classList.remove("hidden");
+  }
 }
 
-
-/* =========================================
-   REVEAL ALL ANSWERS
-========================================= */
+// -----------------------------
+// REVEAL ANSWERS
+// -----------------------------
 
 function revealAnswers() {
+  if (!currentPuzzle) return;
 
-    if (!currentPuzzle) return;
+  viewOnly = true;
+  gameFinished = true;
 
+  selectedTiles = [];
+  solvedCategories = [...currentPuzzle.categories];
 
-    currentPuzzle.categories.forEach(
-        (group, index) => {
+  renderAllSolvedGroups();
+  renderBoard();
+  renderHints();
+  updateSubmitButton();
 
-            if (!solved.includes(index)) {
+  $("gameOver").classList.add("hidden");
 
-                solved.push(index);
-
-                showSolvedGroup(index);
-
-            }
-
-        }
-    );
-
-
-    tiles = [];
-
-    selected = [];
-
-    gameFinished = true;
-
-
-    renderBoard();
-
-    renderHints();
-
-
-    gameOver.classList.add("hidden");
-
-    submitBtn.disabled = true;
-
-    message.textContent =
-        "All connections revealed.";
-
+  message.textContent = "All four categories have been revealed.";
+  message.className = "message success";
 }
 
+// -----------------------------
+// RESTART CURRENT PUZZLE
+// -----------------------------
 
-/* =========================================
-   SHUFFLE BUTTON
-========================================= */
+function restartPuzzle() {
+  if (!currentPuzzle) return;
 
-document.getElementById("shuffleBtn")
-    .addEventListener("click", () => {
-
-        if (gameFinished) return;
-
-        tiles = shuffle(tiles);
-
-        selected = [];
-
-        renderBoard();
-
-    });
-
-
-/* =========================================
-   DESELECT BUTTON
-========================================= */
-
-document.getElementById("deselectBtn")
-    .addEventListener("click", () => {
-
-        if (gameFinished) return;
-
-        selected = [];
-
-        renderBoard();
-
-    });
-
-
-/* =========================================
-   SUBMIT BUTTON
-========================================= */
-
-submitBtn.addEventListener(
-    "click",
-    checkAnswer
-);
-
-
-/* =========================================
-   REVEAL BUTTON
-========================================= */
-
-document.getElementById("revealBtn")
-    .addEventListener(
-        "click",
-        revealAnswers
-    );
-
-
-/* =========================================
-   RESTART BUTTON
-========================================= */
-
-document.getElementById("restartBtn")
-    .addEventListener(
-        "click",
-        startGame
-    );
-
-
-/* =========================================
-   NO PUZZLE AVAILABLE
-========================================= */
-
-function showUnavailable() {
-
-    board.innerHTML = "";
-
-    solvedGroups.innerHTML = "";
-
-    revealedHintsContainer.innerHTML = "";
-
-    availableHintsContainer.innerHTML = "";
-
-    message.textContent =
-        "No puzzle available for today. Please check back tomorrow.";
-
-    hintsRemaining.textContent = "0 / 4";
-
-    submitBtn.disabled = true;
-
-    document.getElementById("shuffleBtn").disabled = true;
-
-    document.getElementById("deselectBtn").disabled = true;
-
+  startPuzzle(currentPuzzle, false);
 }
 
+// -----------------------------
+// ARCHIVE
+// -----------------------------
 
-/* =========================================
-   INITIALIZE GAME
-========================================= */
+function openArchive() {
+  renderArchive();
+
+  $("archiveModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+function closeArchive() {
+  $("archiveModal").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+function renderArchive() {
+  const archiveList = $("archiveList");
+
+  archiveList.innerHTML = "";
+
+  const today = getLocalDate();
+
+  const availablePuzzles = puzzles
+    .filter(puzzle => puzzle.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const solved = getSolvedPuzzles();
+
+  $("archiveCount").textContent =
+    availablePuzzles.length;
+
+  $("archiveSolvedCount").textContent =
+    availablePuzzles.filter(puzzle =>
+      solved.includes(puzzle.date)
+    ).length;
+
+  if (availablePuzzles.length === 0) {
+    archiveList.innerHTML =
+      '<p class="archive-empty">No previous puzzles available.</p>';
+    return;
+  }
+
+  availablePuzzles.forEach((puzzle, index) => {
+    const isSolved = solved.includes(puzzle.date);
+
+    const item = document.createElement("div");
+    item.className = "archive-item";
+
+    if (currentPuzzle && currentPuzzle.date === puzzle.date) {
+      item.classList.add("current");
+    }
+
+    const info = document.createElement("div");
+    info.className = "archive-item-info";
+
+    const title = document.createElement("strong");
+    title.textContent =
+      `Puzzle #${puzzle.puzzle_number ?? index + 1}`;
+
+    const date = document.createElement("span");
+    date.textContent = formatDate(puzzle.date);
+
+    info.appendChild(title);
+    info.appendChild(date);
+
+    const action = document.createElement("button");
+    action.className = "archive-action";
+
+    if (isSolved) {
+      action.textContent = "SOLVED · VIEW";
+      action.classList.add("solved");
+    } else {
+      action.textContent = "PLAY";
+    }
+
+    action.addEventListener("click", () => {
+      closeArchive();
+      startPuzzle(puzzle, isSolved);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    item.appendChild(info);
+    item.appendChild(action);
+
+    archiveList.appendChild(item);
+  });
+}
+
+// -----------------------------
+// EVENT LISTENERS
+// -----------------------------
+
+$("shuffleBtn").addEventListener("click", shuffleBoard);
+
+$("deselectBtn").addEventListener("click", deselectAll);
+
+$("submitBtn").addEventListener("click", checkAnswer);
+
+$("revealBtn").addEventListener("click", revealAnswers);
+
+$("restartBtn").addEventListener("click", restartPuzzle);
+
+$("previousPuzzlesBtn").addEventListener("click", openArchive);
+
+$("closeArchiveBtn").addEventListener("click", closeArchive);
+
+$("archiveBackdrop").addEventListener("click", closeArchive);
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeArchive();
+  }
+});
+
+// -----------------------------
+// START
+// -----------------------------
 
 loadDatabase();
