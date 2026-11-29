@@ -728,6 +728,98 @@ function renderArchive() {
 }
 
 // -----------------------------
+// SHARE RESULTS
+// -----------------------------
+
+function generateShareText() {
+  if (!currentPuzzle) return "";
+
+  const date = formatDate(currentPuzzle.date);
+
+  // Four rows in the requested color order.
+  const resultGrid = [
+    "🩷🩷🩷🩷",
+    "🟩🟩🟩🟩",
+    "🟦🟦🟦🟦",
+    "🟨🟨🟨🟨"
+  ];
+
+  // One red circle for each mistake used.
+  // White circles represent remaining attempts.
+  const mistakeGrid =
+    "🔴".repeat(mistakes) +
+    "⚪".repeat(Math.max(0, 4 - mistakes));
+
+  const hintsUsed = revealedHints.length;
+
+  return [
+    `PelikuLARO | Connections - ${date}`,
+    "",
+    ...resultGrid,
+    "",
+    `Mistakes: ${mistakeGrid}`,
+    `Hints used: ${hintsUsed}`,
+    "",
+    "https://mayplottwistba.github.io/ph-films-connections/"
+  ].join("\n");
+}
+
+function openShareModal() {
+  $("shareText").value = generateShareText();
+
+  $("copyFeedback").textContent = "Ready to copy!";
+  $("copyFeedback").className = "copy-feedback";
+
+  $("shareModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+function closeShareModal() {
+  $("shareModal").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+async function copyShareResults() {
+  const text = $("shareText").value;
+  const feedback = $("copyFeedback");
+
+  try {
+    await navigator.clipboard.writeText(text);
+
+    feedback.textContent = "✓ Copied to clipboard!";
+    feedback.className = "copy-feedback success";
+
+    $("copyShareBtn").textContent = "✓";
+
+  } catch (error) {
+    // Fallback for browsers where Clipboard API is unavailable.
+    const temporary = document.createElement("textarea");
+    temporary.value = text;
+    temporary.style.position = "fixed";
+    temporary.style.opacity = "0";
+
+    document.body.appendChild(temporary);
+    temporary.select();
+
+    const copied = document.execCommand("copy");
+    temporary.remove();
+
+    if (copied) {
+      feedback.textContent = "✓ Copied to clipboard!";
+      feedback.className = "copy-feedback success";
+      $("copyShareBtn").textContent = "✓";
+    } else {
+      feedback.textContent = "Unable to copy. Please try again.";
+      feedback.className = "copy-feedback";
+    }
+  }
+
+  setTimeout(() => {
+    $("copyShareBtn").textContent = "⧉";
+  }, 1500);
+}
+
+// -----------------------------
 // EVENT LISTENERS
 // -----------------------------
 
