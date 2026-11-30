@@ -1,4 +1,3 @@
-
 const API_BASE_URL = "https://pelikunek-api.vergeljoseph-g-m.workers.dev";
 
 const SOLVED_STORAGE_KEY = "phConnectionsSolved";
@@ -113,6 +112,10 @@ function formatDate(dateString) {
 
 let isFirstDatabaseLoad = true;
 let databaseRequestInProgress = false;
+
+// Keep an archive-selected puzzle active during background refreshes.
+let archivePuzzleSelected = false;
+let latestReleasedPuzzleDate = null;
 
 // Get authoritative date from Cloudflare.
 async function fetchServerDate() {
@@ -242,6 +245,7 @@ async function loadDatabase({ silent = false } = {}) {
     renderUpcoming();
 
     const latestPuzzle = todayData.puzzle;
+    latestReleasedPuzzleDate = latestPuzzle?.date || null;
 
     // No released puzzles yet.
     if (
@@ -272,9 +276,14 @@ async function loadDatabase({ silent = false } = {}) {
     const shouldStartPuzzle =
       isFirstDatabaseLoad ||
       !currentPuzzle ||
-      currentPuzzle.date !== latestPuzzle.date;
+      (
+        !archivePuzzleSelected &&
+        currentPuzzle.date !== latestPuzzle.date
+      );
 
     if (shouldStartPuzzle) {
+      archivePuzzleSelected = false;
+
       startPuzzle(
         latestPuzzle,
         isPuzzleSolved(latestPuzzle)
@@ -426,7 +435,6 @@ function startPuzzle(puzzle, showSolved = false) {
 
   $("gameOver").classList.add("hidden");
 }
-
 // -----------------------------
 // SHUFFLE
 // -----------------------------
@@ -860,7 +868,6 @@ function restartPuzzle() {
 
   startPuzzle(currentPuzzle, false);
 }
-
 // -----------------------------
 // ARCHIVE
 // -----------------------------
@@ -942,6 +949,11 @@ function renderArchive() {
 
     action.addEventListener("click", () => {
       closeArchive();
+
+      // Lock older archive puzzles so background refreshes
+      // cannot switch the player back to the latest puzzle.
+      archivePuzzleSelected =
+        puzzle.date !== latestReleasedPuzzleDate;
 
       startPuzzle(puzzle, isSolved);
 
