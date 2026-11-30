@@ -1,4 +1,3 @@
-
 const DATABASE_URL = "data/connections.json";
 
 const SOLVED_STORAGE_KEY = "phConnectionsSolved";
@@ -57,13 +56,61 @@ function saveSolvedPuzzle(puzzle) {
 // -----------------------------
 
 function getLocalDate() {
-  const now = new Date();
+  // Always use Philippine time (GMT+8), regardless of the device timezone.
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
 
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+  const values = {};
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
 
-  return `${year}-${month}-${day}`;
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function getNextUpcomingPuzzle() {
+  const today = getLocalDate();
+
+  return puzzles
+    .filter(puzzle => puzzle.date > today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+}
+
+function renderUpcoming() {
+  const upcomingElement = $("upcomingPuzzle");
+  if (!upcomingElement) return;
+
+  const upcoming = getNextUpcomingPuzzle();
+  upcomingElement.innerHTML = "";
+
+  if (!upcoming) {
+    upcomingElement.classList.add("hidden");
+    return;
+  }
+
+  upcomingElement.classList.remove("hidden");
+
+  const label = document.createElement("span");
+  label.className = "upcoming-label";
+  label.textContent = "UP NEXT";
+
+  const title = document.createElement("strong");
+  title.className = "upcoming-title";
+  title.textContent = `PUZZLE #${String(upcoming.puzzle_number ?? "—").padStart(3, "0")}`;
+
+  const date = document.createElement("span");
+  date.className = "upcoming-date";
+  date.textContent = formatDate(upcoming.date);
+
+  const unlock = document.createElement("span");
+  unlock.className = "upcoming-unlock";
+  unlock.textContent = `Unlocks at ${formatDate(upcoming.date)} · 12:00 AM (PHT)`;
+
+  upcomingElement.append(label, title, date, unlock);
 }
 
 function formatDate(dateString) {
@@ -105,6 +152,9 @@ async function loadDatabase() {
     if (!puzzles.length) {
       throw new Error("No valid puzzles found.");
     }
+
+    // Show only the nearest future puzzle. Later future puzzles remain hidden.
+    renderUpcoming();
 
     // Automatically load the newest puzzle dated today or earlier.
     const today = getLocalDate();
@@ -351,6 +401,71 @@ function updateSubmitButton() {
     viewOnly;
 }
 
+// -----------------------------
+// CHECK ANSWER
+// -----------------------------
+
+function checkAnswer() {
+  if (
+    gameFinished ||
+    viewOnly ||
+    selectedTiles.length !== 4
+  ) return;
+
+  const selected = tiles.filter(tile =>
+    selectedTiles.includes(tile.id)
+  );
+
+  const selectedCategoryIndexes = selected.map(
+    tile => tile.categoryIndex
+  );
+
+  const firstCategory = selectedCategoryIndexes[0];
+
+  const isCorrect = selectedCategoryIndexes.every(
+    index => index === firstCategory
+  );
+
+  if (isCorrect) {
+    const category = currentPuzzle.categories[firstCategory];
+
+    if (!solvedCategories.includes(category)) {
+      solvedCategories.push(category);
+    }
+
+    selectedTiles = [];
+
+    message.textContent = "Correct! You found a connection.";
+    message.className = "message success";
+
+    renderSolvedGroups();
+    renderBoard();
+    renderMistakes();
+    renderHints();
+    updateSubmitButton();
+
+    if (solvedCategories.length === 4) {
+      finishGame(true);
+    }
+
+    return;
+  }
+
+  mistakes++;
+
+  selectedTiles = [];
+
+  renderBoard();
+  renderMistakes();
+  updateSubmitButton();
+
+  if (mistakes >= 4) {
+    finishGame(false);
+  } else {
+    message.textContent = "Not quite! Try another combination.";
+    message.className = "message error";
+  }
+}
 // -----------------------------
 // CHECK ANSWER
 // -----------------------------
@@ -652,7 +767,6 @@ function restartPuzzle() {
 
   startPuzzle(currentPuzzle, false);
 }
-
 // -----------------------------
 // ARCHIVE
 // -----------------------------
@@ -753,11 +867,11 @@ function generateShareText() {
 
   // Four rows in the requested color order.
   const resultGrid = [
-  "🟣🟣🟣🟣",
-  "🟢🟢🟢🟢",
-  "🔵🔵🔵🔵",
-  "🟡🟡🟡🟡"
-];
+    "🟣🟣🟣🟣",
+    "🟢🟢🟢🟢",
+    "🔵🔵🔵🔵",
+    "🟡🟡🟡🟡"
+  ];
 
   // One red circle for each mistake used.
   // White circles represent remaining attempts.
@@ -870,7 +984,33 @@ document.addEventListener("keydown", event => {
 });
 
 // -----------------------------
-// START
+// START / PHILIPPINE MIDNIGHT REFRESH
 // -----------------------------
 
+let lastPhilippineDate = getLocalDate();
+
 loadDatabase();
+
+// Refresh when the Philippine calendar date changes. This makes the next
+// scheduled puzzle become today's puzzle at 12:00 AM Asia/Manila.
+setInterval(() => {
+  const currentPhilippineDate = getLocalDate();
+
+  if (currentPhilippineDate !== lastPhilippineDate) {
+    lastPhilippineDate = currentPhilippineDate;
+    loadDatabase();
+  }
+}, 30000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+
+  const currentPhilippineDate = getLocalDate();
+
+  if (currentPhilippineDate !== lastPhilippineDate) {
+    lastPhilippineDate = currentPhilippineDate;
+    loadDatabase();
+  } else {
+    renderUpcoming();
+  }
+});
