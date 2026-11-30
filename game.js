@@ -4,7 +4,6 @@ const API_BASE_URL = "https://pelikunek-api.vergeljoseph-g-m.workers.dev";
 const SOLVED_STORAGE_KEY = "phConnectionsSolved";
 
 let puzzles = [];
-let upcomingPuzzle = null;
 let currentPuzzle = null;
 let tiles = [];
 let selectedTiles = [];
@@ -13,15 +12,12 @@ let revealedHints = [];
 let mistakes = 0;
 let gameFinished = false;
 let viewOnly = false;
-let serverDate = null;
-let lastPhilippineDate = null;
-let refreshing = false;
 
 // -----------------------------
 // ELEMENTS
 // -----------------------------
 
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
 const board = $("board");
 const message = $("message");
@@ -32,79 +28,12 @@ const gameOverTitle = $("gameOverTitle");
 const gameOverText = $("gameOverText");
 
 // -----------------------------
-// API HELPERS
-// -----------------------------
-
-async function apiFetch(endpoint) {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method: "GET",
-    cache: "no-store",
-    headers: {
-      Accept: "application/json"
-    }
-  });
-
-  const data = await response.json();
-
-  if (!response.ok || data.success === false) {
-    throw new Error(data.error || `API error: ${response.status}`);
-  }
-
-  return data;
-}
-
-function parsePuzzleRecord(record) {
-  if (!record) return null;
-
-  // D1 records store the puzzle inside puzzle_json.
-  if (typeof record.puzzle_json === "string") {
-    try {
-      const parsed = JSON.parse(record.puzzle_json);
-      return {
-        ...parsed,
-        date: parsed.date || record.date,
-        puzzle_number: parsed.puzzle_number ?? record.puzzle_number
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  if (record.puzzle_json && typeof record.puzzle_json === "object") {
-    return {
-      ...record.puzzle_json,
-      date: record.puzzle_json.date || record.date,
-      puzzle_number:
-        record.puzzle_json.puzzle_number ?? record.puzzle_number
-    };
-  }
-
-  if (record.categories) return record;
-
-  if (record.puzzle && record.puzzle.categories) {
-    return record.puzzle;
-  }
-
-  return null;
-}
-
-function getPuzzleList(data) {
-  const list = data.puzzles || data.results || data.data || [];
-
-  return Array.isArray(list) ? list : [];
-}
-
-// -----------------------------
 // STORAGE
 // -----------------------------
 
 function getSolvedPuzzles() {
   try {
-    const stored = JSON.parse(
-      localStorage.getItem(SOLVED_STORAGE_KEY)
-    );
-
-    return Array.isArray(stored) ? stored : [];
+    return JSON.parse(localStorage.getItem(SOLVED_STORAGE_KEY)) || [];
   } catch {
     return [];
   }
@@ -119,22 +48,59 @@ function saveSolvedPuzzle(puzzle) {
 
   if (!solved.includes(puzzle.date)) {
     solved.push(puzzle.date);
-
-    localStorage.setItem(
-      SOLVED_STORAGE_KEY,
-      JSON.stringify(solved)
-    );
+    localStorage.setItem(SOLVED_STORAGE_KEY, JSON.stringify(solved));
   }
 }
 
 // -----------------------------
-// DATE HELPERS
+// SERVER DATE / UPCOMING PUZZLE
 // -----------------------------
 
-function formatDate(dateString) {
-  const [year, month, day] = dateString.split("-").map(Number);
+// Cloudflare is the authority for the current date.
+// Never use the visitor's device date for puzzle unlocking.
 
-  const date = new Date(Date.UTC(year, month - 1, day));
+let serverDate = null;
+let nextUpcomingPuzzle = null;
+
+function renderUpcoming() {
+  const upcomingElement = $("upcomingPuzzle");
+
+  if (!upcomingElement) return;
+
+  const upcoming = nextUpcomingPuzzle;
+
+  upcomingElement.innerHTML = "";
+
+  if (!upcoming) {
+    upcomingElement.classList.add("hidden");
+    return;
+  }
+
+  upcomingElement.classList.remove("hidden");
+
+  const label = document.createElement("span");
+  label.className = "upcoming-label";
+  label.textContent = "UP NEXT";
+
+  const title = document.createElement("strong");
+  title.className = "upcoming-title";
+  title.textContent =
+    `PUZZLE #${String(upcoming.puzzle_number ?? "—").padStart(3, "0")}`;
+
+  const date = document.createElement("span");
+  date.className = "upcoming-date";
+  date.textContent = formatDate(upcoming.date);
+
+  const unlock = document.createElement("span");
+  unlock.className = "upcoming-unlock";
+  unlock.textContent =
+    `Unlocks at ${formatDate(upcoming.date)} · 12:00 AM (PHT)`;
+
+  upcomingElement.append(label, title, date, unlock);
+}
+
+function formatDate(dateString) {
+  const date = new Date(`${dateString}T00:00:00Z`);
 
   return date.toLocaleDateString("en-PH", {
     timeZone: "UTC",
@@ -145,109 +111,156 @@ function formatDate(dateString) {
 }
 
 // -----------------------------
-// LOAD FROM CLOUDFLARE
+// LOAD AVAILABLE PUZZLES FROM SERVER
 // -----------------------------
 
-async function loadDatabase() {
-  if (refreshing) return;
+let isFirstDatabaseLoad = true;
+let databaseRequestInProgress = false;
 
-  refreshing = true;
+// Get authoritative date from Cloudflare.
+async function fetchServerDate() {
+  const response = await fetch(`${API_BASE_URL}/api/time`, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json"
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Server time API returned HTTP ${response.status}.`
+    );
+  }
+
+  const data = await response.json();
+
+  if (
+    !data.success ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(data.date || "")
+  ) {
+    throw new Error(
+      "Invalid date returned by the server time API."
+    );
+  }
+
+  return data.date;
+}
+
+// Get puzzles from Cloudflare D1.
+async function fetchPuzzleData() {
+  const response = await fetch(`${API_BASE_URL}/api/puzzles`, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json"
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Puzzle API returned HTTP ${response.status}.`
+    );
+  }
+
+  const data = await response.json();
+
+  if (!Array.isArray(data.puzzles)) {
+    throw new Error(
+      "Invalid response from puzzle API: puzzles array is missing."
+    );
+  }
+
+  return data.puzzles;
+}
+
+// Main database loader.
+async function loadDatabase({ silent = false } = {}) {
+  if (databaseRequestInProgress) return;
+
+  databaseRequestInProgress = true;
 
   try {
-    message.textContent = "Loading puzzles...";
-
-    // Get the official date from the server.
-    const timeData = await apiFetch("/api/time");
-
-    if (!timeData.date) {
-      throw new Error("Server date is unavailable.");
+    if (!silent) {
+      message.textContent = "Loading puzzles...";
+      message.className = "message";
     }
 
-    serverDate = timeData.date;
+    // FIRST: Get official server date.
+    const authoritativeDate = await fetchServerDate();
 
-    // Get released puzzles and upcoming puzzle metadata.
-    const listData = await apiFetch("/api/puzzles");
+    // SECOND: Get all puzzles.
+    const databasePuzzles = await fetchPuzzleData();
 
-    const records = getPuzzleList(listData);
+    serverDate = authoritativeDate;
 
-    puzzles = records
-      .map(parsePuzzleRecord)
+    // Validate and sort database records.
+    const validPuzzles = databasePuzzles
       .filter(validatePuzzle)
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort((a, b) => a.date.localeCompare(b.date));
 
-    // Find upcoming puzzle metadata.
-    upcomingPuzzle = records
-      .filter(record => record.date && record.date > serverDate)
-      .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
-
-    // The server decides which puzzle is available today.
-    const todayData = await apiFetch("/api/puzzle/today");
-
-    const todayPuzzle = parsePuzzleRecord(
-      todayData.puzzle || todayData.data || todayData
+    // Only release puzzles whose date has arrived.
+    const availablePuzzles = validPuzzles.filter(
+      puzzle => puzzle.date <= serverDate
     );
 
-    if (!validatePuzzle(todayPuzzle)) {
-      throw new Error("Today's puzzle is unavailable or invalid.");
-    }
+    // Get the next future puzzle.
+    nextUpcomingPuzzle = validPuzzles.find(
+      puzzle => puzzle.date > serverDate
+    ) || null;
 
-    // Ensure the returned puzzle is not a future puzzle.
-    if (todayPuzzle.date > serverDate) {
-      throw new Error("The server returned a future puzzle.");
-    }
-
-    // Keep the active puzzle available in the archive.
-    if (!puzzles.some(p => p.date === todayPuzzle.date)) {
-      puzzles.push(todayPuzzle);
-    }
-
-    puzzles.sort((a, b) => b.date.localeCompare(a.date));
+    // Latest available puzzle comes first.
+    puzzles = availablePuzzles.sort(
+      (a, b) => b.date.localeCompare(a.date)
+    );
 
     renderUpcoming();
 
-    lastPhilippineDate = serverDate;
+    // No released puzzles yet.
+    if (!puzzles.length) {
+      if (isFirstDatabaseLoad) {
+        board.innerHTML = "";
+        solvedGroups.innerHTML = "";
 
-    startPuzzle(
-      todayPuzzle,
-      isPuzzleSolved(todayPuzzle)
-    );
+        message.textContent =
+          "The first puzzle has not been released yet. Please check back soon.";
+
+        message.className = "message";
+      }
+
+      isFirstDatabaseLoad = false;
+      return;
+    }
+
+    const latestPuzzle = puzzles[0];
+
+    const shouldStartPuzzle =
+      isFirstDatabaseLoad ||
+      !currentPuzzle ||
+      currentPuzzle.date !== latestPuzzle.date;
+
+    if (shouldStartPuzzle) {
+      startPuzzle(
+        latestPuzzle,
+        isPuzzleSolved(latestPuzzle)
+      );
+    }
+
+    isFirstDatabaseLoad = false;
 
   } catch (error) {
-    console.error("Puzzle loading error:", error);
+    console.error("Unable to load puzzles:", error);
 
-    message.textContent =
-      "Unable to load puzzles. Please refresh the page.";
+    if (!silent || isFirstDatabaseLoad) {
+      message.textContent =
+        "Unable to connect to the puzzle server. Please try again shortly.";
 
-    message.className = "message error";
+      message.className = "message error";
+    }
 
   } finally {
-    refreshing = false;
+    databaseRequestInProgress = false;
   }
-}
-
-// -----------------------------
-// FETCH ARCHIVE PUZZLE
-// -----------------------------
-
-async function fetchPuzzleByDate(date) {
-  const data = await apiFetch(
-    `/api/puzzle?date=${encodeURIComponent(date)}`
-  );
-
-  const puzzle = parsePuzzleRecord(
-    data.puzzle || data.data || data
-  );
-
-  if (!validatePuzzle(puzzle)) {
-    throw new Error("Invalid archive puzzle.");
-  }
-
-  // Never allow a future puzzle to be loaded.
-  if (puzzle.date > serverDate) {
-    throw new Error("This puzzle has not been released.");
-  }
-
-  return puzzle;
 }
 
 // -----------------------------
@@ -255,9 +268,15 @@ async function fetchPuzzleByDate(date) {
 // -----------------------------
 
 function validatePuzzle(puzzle) {
-  if (!puzzle || typeof puzzle !== "object") return false;
+  if (!puzzle || typeof puzzle !== "object") {
+    return false;
+  }
 
-  if (!puzzle.date || !Array.isArray(puzzle.categories)) {
+  if (
+    typeof puzzle.date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(puzzle.date) ||
+    !Array.isArray(puzzle.categories)
+  ) {
     return false;
   }
 
@@ -287,55 +306,10 @@ function validatePuzzle(puzzle) {
 }
 
 // -----------------------------
-// UPCOMING PUZZLE
-// -----------------------------
-
-function renderUpcoming() {
-  const element = $("upcomingPuzzle");
-
-  if (!element) return;
-
-  element.innerHTML = "";
-
-  if (!upcomingPuzzle || !upcomingPuzzle.date) {
-    element.classList.add("hidden");
-    return;
-  }
-
-  element.classList.remove("hidden");
-
-  const label = document.createElement("span");
-  label.className = "upcoming-label";
-  label.textContent = "UP NEXT";
-
-  const title = document.createElement("strong");
-  title.className = "upcoming-title";
-
-  title.textContent =
-    `PUZZLE #${String(
-      upcomingPuzzle.puzzle_number ?? "—"
-    ).padStart(3, "0")}`;
-
-  const date = document.createElement("span");
-  date.className = "upcoming-date";
-  date.textContent = formatDate(upcomingPuzzle.date);
-
-  const unlock = document.createElement("span");
-  unlock.className = "upcoming-unlock";
-
-  unlock.textContent =
-    `Unlocks at ${formatDate(upcomingPuzzle.date)} · 12:00 AM (PHT)`;
-
-  element.append(label, title, date, unlock);
-}
-
-// -----------------------------
 // START PUZZLE
 // -----------------------------
 
 function startPuzzle(puzzle, showSolved = false) {
-  if (!validatePuzzle(puzzle)) return;
-
   $("shareResultsBtn").classList.add("hidden");
 
   currentPuzzle = puzzle;
@@ -344,7 +318,6 @@ function startPuzzle(puzzle, showSolved = false) {
   solvedCategories = [];
   revealedHints = [];
   mistakes = 0;
-
   gameFinished = false;
   viewOnly = showSolved;
 
@@ -494,7 +467,9 @@ function selectTile(tileId) {
   if (gameFinished || viewOnly) return;
 
   if (selectedTiles.includes(tileId)) {
-    selectedTiles = selectedTiles.filter(id => id !== tileId);
+    selectedTiles = selectedTiles.filter(
+      id => id !== tileId
+    );
 
   } else {
     if (selectedTiles.length >= 4) return;
@@ -531,7 +506,9 @@ function checkAnswer() {
     gameFinished ||
     viewOnly ||
     selectedTiles.length !== 4
-  ) return;
+  ) {
+    return;
+  }
 
   const selected = tiles.filter(tile =>
     selectedTiles.includes(tile.id)
@@ -548,7 +525,8 @@ function checkAnswer() {
   );
 
   if (isCorrect) {
-    const category = currentPuzzle.categories[firstCategory];
+    const category =
+      currentPuzzle.categories[firstCategory];
 
     if (!solvedCategories.includes(category)) {
       solvedCategories.push(category);
@@ -556,12 +534,13 @@ function checkAnswer() {
 
     selectedTiles = [];
 
-    message.textContent = "Correct! You found a connection.";
+    message.textContent =
+      "Correct! You found a connection.";
+
     message.className = "message success";
 
     renderSolvedGroups();
     renderBoard();
-    renderMistakes();
     renderHints();
     updateSubmitButton();
 
@@ -572,7 +551,7 @@ function checkAnswer() {
     return;
   }
 
-  // ONE AWAY: exactly three answers belong to one category.
+  // Check whether the guess has exactly three correct films.
   const isOneAway = selectedCategoryIndexes.some(index => {
     return selectedCategoryIndexes.filter(
       value => value === index
@@ -587,10 +566,15 @@ function checkAnswer() {
   updateSubmitButton();
 
   if (isOneAway) {
-    message.textContent = "One away! You're very close.";
+    message.textContent =
+      "One away! You're very close.";
+
     message.className = "message error";
+
   } else {
-    message.textContent = "Not quite. Try another combination.";
+    message.textContent =
+      "Not quite. Try another combination.";
+
     message.className = "message error";
   }
 
@@ -603,30 +587,27 @@ function checkAnswer() {
 // SOLVED GROUPS
 // -----------------------------
 
-function createSolvedGroup(category) {
-  const group = document.createElement("div");
-
-  group.className =
-    `solved-group ${category.color || "yellow"}`;
-
-  const name = document.createElement("div");
-  name.className = "category-name";
-  name.textContent = category.category;
-
-  const answers = document.createElement("div");
-  answers.className = "category-answers";
-  answers.textContent = category.answers.join(" · ");
-
-  group.append(name, answers);
-
-  return group;
-}
-
 function renderSolvedGroups() {
   solvedGroups.innerHTML = "";
 
   solvedCategories.forEach(category => {
-    solvedGroups.appendChild(createSolvedGroup(category));
+    const group = document.createElement("div");
+
+    group.className =
+      `solved-group ${category.color || "yellow"}`;
+
+    const name = document.createElement("div");
+    name.className = "category-name";
+    name.textContent = category.category;
+
+    const answers = document.createElement("div");
+    answers.className = "category-answers";
+    answers.textContent = category.answers.join(" · ");
+
+    group.appendChild(name);
+    group.appendChild(answers);
+
+    solvedGroups.appendChild(group);
   });
 }
 
@@ -634,7 +615,23 @@ function renderAllSolvedGroups() {
   solvedGroups.innerHTML = "";
 
   currentPuzzle.categories.forEach(category => {
-    solvedGroups.appendChild(createSolvedGroup(category));
+    const group = document.createElement("div");
+
+    group.className =
+      `solved-group ${category.color || "yellow"}`;
+
+    const name = document.createElement("div");
+    name.className = "category-name";
+    name.textContent = category.category;
+
+    const answers = document.createElement("div");
+    answers.className = "category-answers";
+    answers.textContent = category.answers.join(" · ");
+
+    group.appendChild(name);
+    group.appendChild(answers);
+
+    solvedGroups.appendChild(group);
   });
 }
 
@@ -667,10 +664,15 @@ function renderHints() {
   }
 
   currentPuzzle.categories.forEach((category, index) => {
-    const alreadySolved = solvedCategories.includes(category);
-    const alreadyRevealed = revealedHints.includes(index);
+    const alreadySolved =
+      solvedCategories.includes(category);
 
-    if (alreadySolved) return;
+    const alreadyRevealed =
+      revealedHints.includes(index);
+
+    if (alreadySolved) {
+      return;
+    }
 
     if (alreadyRevealed) {
       const card = document.createElement("div");
@@ -682,7 +684,8 @@ function renderHints() {
       const description = document.createElement("span");
       description.textContent = category.category;
 
-      card.append(title, description);
+      card.appendChild(title);
+      card.appendChild(description);
 
       revealedContainer.appendChild(card);
       return;
@@ -707,7 +710,8 @@ function renderHints() {
 
   const remaining = 4 - revealedHints.length;
 
-  $("hintsRemaining").textContent = `${remaining} LEFT`;
+  $("hintsRemaining").textContent =
+    `${remaining} LEFT`;
 
   if (availableContainer.children.length === 0) {
     const empty = document.createElement("p");
@@ -732,7 +736,9 @@ function revealHint(index) {
 
   renderHints();
 
-  message.textContent = "A category hint has been revealed.";
+  message.textContent =
+    "A category hint has been revealed.";
+
   message.className = "message success";
 }
 
@@ -758,7 +764,8 @@ function finishGame(won) {
 
     message.className = "message success";
 
-    gameOverTitle.textContent = "Perfectly connected!";
+    gameOverTitle.textContent =
+      "Perfectly connected!";
 
     gameOverText.textContent =
       "You successfully solved all four categories.";
@@ -772,7 +779,8 @@ function finishGame(won) {
 
     message.className = "message error";
 
-    gameOverTitle.textContent = "Out of mistakes!";
+    gameOverTitle.textContent =
+      "Out of mistakes!";
 
     gameOverText.textContent =
       "You can reveal the answers and review the four categories.";
@@ -802,7 +810,9 @@ function revealAnswers() {
 
   $("gameOver").classList.add("hidden");
 
-  message.textContent = "All four categories have been revealed.";
+  message.textContent =
+    "All four categories have been revealed.";
+
   message.className = "message success";
 }
 
@@ -832,19 +842,19 @@ function closeArchive() {
   document.body.style.overflow = "";
 }
 
-async function renderArchive() {
+function renderArchive() {
   const archiveList = $("archiveList");
 
   archiveList.innerHTML = "";
 
-  // Only puzzles supplied as released by the API are shown.
-  const availablePuzzles = puzzles
-    .filter(puzzle => puzzle.date <= serverDate)
+  // Future puzzles are excluded from the archive.
+  const availablePuzzles = [...puzzles]
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const solved = getSolvedPuzzles();
 
-  $("archiveCount").textContent = availablePuzzles.length;
+  $("archiveCount").textContent =
+    availablePuzzles.length;
 
   $("archiveSolvedCount").textContent =
     availablePuzzles.filter(puzzle =>
@@ -864,7 +874,10 @@ async function renderArchive() {
     const item = document.createElement("div");
     item.className = "archive-item";
 
-    if (currentPuzzle && currentPuzzle.date === puzzle.date) {
+    if (
+      currentPuzzle &&
+      currentPuzzle.date === puzzle.date
+    ) {
       item.classList.add("current");
     }
 
@@ -879,7 +892,8 @@ async function renderArchive() {
     const date = document.createElement("span");
     date.textContent = formatDate(puzzle.date);
 
-    info.append(title, date);
+    info.appendChild(title);
+    info.appendChild(date);
 
     const action = document.createElement("button");
     action.className = "archive-action";
@@ -891,38 +905,19 @@ async function renderArchive() {
       action.textContent = "PLAY";
     }
 
-    action.addEventListener("click", async () => {
-      action.disabled = true;
+    action.addEventListener("click", () => {
+      closeArchive();
 
-      try {
-        closeArchive();
+      startPuzzle(puzzle, isSolved);
 
-        // Load from the server, not from a public JSON file.
-        const archivePuzzle = await fetchPuzzleByDate(puzzle.date);
-
-        startPuzzle(
-          archivePuzzle,
-          isPuzzleSolved(archivePuzzle)
-        );
-
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth"
-        });
-
-      } catch (error) {
-        console.error(error);
-
-        openArchive();
-
-        alert("Unable to load this puzzle. Please try again.");
-
-      } finally {
-        action.disabled = false;
-      }
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
     });
 
-    item.append(info, action);
+    item.appendChild(info);
+    item.appendChild(action);
 
     archiveList.appendChild(item);
   });
@@ -997,6 +992,7 @@ async function copyShareResults() {
     temporary.style.opacity = "0";
 
     document.body.appendChild(temporary);
+
     temporary.select();
 
     const copied = document.execCommand("copy");
@@ -1008,8 +1004,11 @@ async function copyShareResults() {
       feedback.className = "copy-feedback success";
 
       $("copyShareBtn").textContent = "✓";
+
     } else {
-      feedback.textContent = "Unable to copy. Please try again.";
+      feedback.textContent =
+        "Unable to copy. Please try again.";
+
       feedback.className = "copy-feedback";
     }
   }
@@ -1023,29 +1022,65 @@ async function copyShareResults() {
 // EVENT LISTENERS
 // -----------------------------
 
-$("shareResultsBtn").addEventListener("click", openShareModal);
+$("shareResultsBtn").addEventListener(
+  "click",
+  openShareModal
+);
 
-$("closeShareBtn").addEventListener("click", closeShareModal);
+$("closeShareBtn").addEventListener(
+  "click",
+  closeShareModal
+);
 
-$("shareBackdrop").addEventListener("click", closeShareModal);
+$("shareBackdrop").addEventListener(
+  "click",
+  closeShareModal
+);
 
-$("copyShareBtn").addEventListener("click", copyShareResults);
+$("copyShareBtn").addEventListener(
+  "click",
+  copyShareResults
+);
 
-$("shuffleBtn").addEventListener("click", shuffleBoard);
+$("shuffleBtn").addEventListener(
+  "click",
+  shuffleBoard
+);
 
-$("deselectBtn").addEventListener("click", deselectAll);
+$("deselectBtn").addEventListener(
+  "click",
+  deselectAll
+);
 
-$("submitBtn").addEventListener("click", checkAnswer);
+$("submitBtn").addEventListener(
+  "click",
+  checkAnswer
+);
 
-$("revealBtn").addEventListener("click", revealAnswers);
+$("revealBtn").addEventListener(
+  "click",
+  revealAnswers
+);
 
-$("restartBtn").addEventListener("click", restartPuzzle);
+$("restartBtn").addEventListener(
+  "click",
+  restartPuzzle
+);
 
-$("previousPuzzlesBtn").addEventListener("click", openArchive);
+$("previousPuzzlesBtn").addEventListener(
+  "click",
+  openArchive
+);
 
-$("closeArchiveBtn").addEventListener("click", closeArchive);
+$("closeArchiveBtn").addEventListener(
+  "click",
+  closeArchive
+);
 
-$("archiveBackdrop").addEventListener("click", closeArchive);
+$("archiveBackdrop").addEventListener(
+  "click",
+  closeArchive
+);
 
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
@@ -1055,32 +1090,20 @@ document.addEventListener("keydown", event => {
 });
 
 // -----------------------------
-// SERVER DATE VALIDATION
-// -----------------------------
-
-async function checkServerDate() {
-  try {
-    const data = await apiFetch("/api/time");
-
-    if (!data.date) return;
-
-    if (data.date !== lastPhilippineDate) {
-      console.log("Philippine date changed. Refreshing puzzles.");
-
-      await loadDatabase();
-    }
-
-  } catch (error) {
-    console.error("Server time check failed:", error);
-  }
-}
-
-// -----------------------------
-// INITIALIZE GAME
+// START / SERVER-SYNCHRONIZED REFRESH
 // -----------------------------
 
 loadDatabase();
 
-// Check the SERVER date every 30 seconds.
-// Device date and timezone are never used for unlocking.
-setInterval(checkServerDate, 30000);
+// Check for newly released puzzles every 30 seconds.
+// The device clock is never used for release eligibility.
+
+setInterval(() => {
+  loadDatabase({ silent: true });
+}, 30000);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    loadDatabase({ silent: true });
+  }
+});
