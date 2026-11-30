@@ -101,6 +101,56 @@
           ]
         }
       ]
+    },
+    {
+      "puzzle_number": 3,
+      "date": "2026-12-06",
+      "categories": [
+        {
+          "id": "yellow",
+          "category": "FILMS SHOT IN CEBU",
+          "color": "yellow",
+          "answers": [
+            "Camp Sawi (2016)",
+            "Kasal (2018)",
+            "Must Be... Love (2013)",
+            "Patay Na Si Hesus (2016)"
+          ]
+        },
+        {
+          "id": "green",
+          "category": "IRENE VILLAMOR FIMOGRAPHY",
+          "color": "green",
+          "answers": [
+            "Kimmy Dora and the Temple of Kiyeme (2012)",
+            "Meet Me in St. Gallen (2018)",
+            "The Loved One (2026)",
+            "Ulan (2019)"
+          ]
+        },
+        {
+          "id": "blue",
+          "category": "FIRST PREMIERED AT THE PISTA NG PELIKULANG PILIPINO",
+          "color": "blue",
+          "answers": [
+            "100 Tula Para Kay Stella (2017)",
+            "Lola Igna (2019)",
+            "Signal Rock (2018)",
+            "The Panti Sisters (2019)"
+          ]
+        },
+        {
+          "id": "purple",
+          "category": "SEQUELS",
+          "color": "purple",
+          "answers": [
+            "100 Awit Para Kay Stella (2025)",
+            "Born Beautiful (2019)",
+            "Goyo: Ang Batang Heneral (2018)",
+            "You Changed My Life (2009)"
+          ]
+        }
+      ]
     }
   ]
 }
