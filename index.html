@@ -6,16 +6,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="PH Films Connections — Find the hidden connections between Filipino films.">
+
   <title>PelikuLARO | PeliKUNEK</title>
+
   <link rel="stylesheet" href="./style.css">
   <script src="./game.js" defer></script>
 </head>
+
 <body>
 
   <!-- TOP NAVIGATION -->
   <header class="topbar">
     <a class="brand" href="./">
-      <span><strong>Peli</strong><span class="brand-accent">KUNEK</span></span>
+      <span>
+        <strong>Peli</strong><span class="brand-accent">KUNEK</span>
+      </span>
     </a>
 
     <a class="back-button" href="https://mayplottwistba.github.io/pelikularo/">
@@ -23,12 +28,15 @@
     </a>
   </header>
 
+
   <main class="page-container">
 
     <!-- INTRO -->
     <section class="intro">
       <p class="eyebrow">WEEKLY PUZZLE</p>
+
       <h1>Hanapin ang pagkakahalintulad</h1>
+
       <p class="intro-description">
         Find groups of four Filipino films that share something in common.
       </p>
@@ -38,61 +46,122 @@
       </button>
     </section>
 
+
+    <!-- UPCOMING PUZZLE -->
+    <section
+      id="upcomingPuzzle"
+      class="upcoming-puzzle hidden"
+      aria-label="Upcoming puzzle"
+    ></section>
+
+
     <!-- PUZZLE HEADING -->
     <section class="puzzle-heading">
       <div>
-        <p class="eyebrow">PUZZLE <span id="puzzleNumber">—</span></p>
+        <p class="eyebrow">
+          PUZZLE <span id="puzzleNumber">—</span>
+        </p>
+
         <h2 id="puzzleDate">Loading puzzle...</h2>
       </div>
 
       <div class="mistakes-container">
         <span class="mistakes-label">MISTAKES</span>
+
         <div id="mistakeDots" class="mistake-dots">
-          <span></span><span></span><span></span><span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
         </div>
       </div>
     </section>
 
-    <div id="message" class="message" role="status" aria-live="polite">
+
+    <!-- MESSAGE -->
+    <div
+      id="message"
+      class="message"
+      role="status"
+      aria-live="polite"
+    >
       Loading this week's puzzle...
     </div>
+
 
     <!-- GAME LAYOUT -->
     <section class="game-layout">
 
       <div class="game-main">
 
+        <!-- SOLVED GROUPS -->
         <div id="solvedGroups" class="solved-groups"></div>
 
-        <div id="board" class="board" aria-label="Film titles"></div>
+        <!-- GAME BOARD -->
+        <div
+          id="board"
+          class="board"
+          aria-label="Film titles"
+        ></div>
 
+        <!-- GAME CONTROLS -->
         <div class="game-controls">
-          <button id="shuffleBtn" class="control-button">Shuffle</button>
-          <button id="deselectBtn" class="control-button">Deselect all</button>
-          <button id="submitBtn" class="submit-button" disabled>Submit</button>
+          <button id="shuffleBtn" class="control-button">
+            Shuffle
+          </button>
+
+          <button id="deselectBtn" class="control-button">
+            Deselect all
+          </button>
+
+          <button
+            id="submitBtn"
+            class="submit-button"
+            disabled
+          >
+            Submit
+          </button>
         </div>
+
 
         <!-- GAME OVER -->
         <section id="gameOver" class="game-over hidden">
+
           <p class="eyebrow">PUZZLE COMPLETE</p>
+
           <h2 id="gameOverTitle">Well done!</h2>
+
           <p id="gameOverText"></p>
 
-          <button id="revealBtn" class="control-button">Reveal answers</button>
-          <button id="restartBtn" class="submit-button">Play again</button>
-          <button id="shareResultsBtn" class="share-button">↗ Share Results</button>
+          <button id="revealBtn" class="control-button">
+            Reveal answers
+          </button>
+
+          <button id="restartBtn" class="submit-button">
+            Play again
+          </button>
+
+          <button id="shareResultsBtn" class="share-button">
+            ↗ Share Results
+          </button>
+
         </section>
 
       </div>
 
+
       <!-- HINTS -->
       <aside class="hints-panel">
+
         <div class="hints-header">
           <div>
             <p class="eyebrow">NEED A CLUE?</p>
             <h3>Hints</h3>
           </div>
-          <span id="hintsRemaining" class="hint-count">4 LEFT</span>
+
+          <span id="hintsRemaining" class="hint-count">
+            4 LEFT
+          </span>
         </div>
 
         <p class="hints-description">
@@ -103,73 +172,143 @@
 
         <div class="available-hints">
           <p class="hint-section-label">AVAILABLE HINTS</p>
+
           <div id="availableHints"></div>
         </div>
+
       </aside>
 
     </section>
 
   </main>
 
+
   <!-- PREVIOUS PUZZLES MODAL -->
   <div id="archiveModal" class="modal hidden">
-    <div class="modal-backdrop" id="archiveBackdrop"></div>
 
-    <section class="archive-panel" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+    <div
+      class="modal-backdrop"
+      id="archiveBackdrop"
+    ></div>
+
+    <section
+      class="archive-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="archiveTitle"
+    >
+
       <div class="archive-header">
+
         <div>
           <p class="eyebrow">YOUR PUZZLE LIBRARY</p>
+
           <h2 id="archiveTitle">Previous Puzzles</h2>
+
           <p class="archive-subtitle">
             Revisit previous Connections puzzles.
           </p>
         </div>
-        <button id="closeArchiveBtn" class="close-button" aria-label="Close archive">×</button>
+
+        <button
+          id="closeArchiveBtn"
+          class="close-button"
+          aria-label="Close archive"
+        >
+          ×
+        </button>
+
       </div>
 
+
+      <!-- ARCHIVE STATISTICS -->
       <div class="archive-stats">
+
         <div>
           <strong id="archiveCount">0</strong>
           <span>PUZZLES</span>
         </div>
+
         <div>
           <strong id="archiveSolvedCount">0</strong>
           <span>SOLVED</span>
         </div>
+
       </div>
 
+
+      <!-- ARCHIVE LIST -->
       <div id="archiveList" class="archive-list"></div>
+
     </section>
+
   </div>
+
 
   <!-- SHARE RESULTS MODAL -->
   <div id="shareModal" class="modal hidden">
-    <div class="modal-backdrop" id="shareBackdrop"></div>
 
-    <section class="share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div
+      class="modal-backdrop"
+      id="shareBackdrop"
+    ></div>
+
+    <section
+      class="share-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shareTitle"
+    >
+
       <div class="share-header">
+
         <div>
           <p class="eyebrow">SHOW OFF YOUR RESULTS</p>
           <h2 id="shareTitle">Share Results</h2>
         </div>
 
-        <button id="closeShareBtn" class="close-button" aria-label="Close">×</button>
+        <button
+          id="closeShareBtn"
+          class="close-button"
+          aria-label="Close"
+        >
+          ×
+        </button>
+
       </div>
+
 
       <p class="share-description">
         Copy your results and challenge your friends!
       </p>
 
-      <div class="share-copy-area">
-        <textarea id="shareText" readonly disabled></textarea>
 
-        <button id="copyShareBtn" class="copy-button" title="Copy results" aria-label="Copy results">
+      <!-- SHARE TEXT -->
+      <div class="share-copy-area">
+
+        <textarea
+          id="shareText"
+          readonly
+          disabled
+        ></textarea>
+
+        <button
+          id="copyShareBtn"
+          class="copy-button"
+          title="Copy results"
+          aria-label="Copy results"
+        >
           ⧉
         </button>
+
       </div>
 
-      <p id="copyFeedback" class="copy-feedback">Copy!</p>
+      <p id="copyFeedback" class="copy-feedback">
+        Copy!
+      </p>
+
     </section>
+
   </div>
 
 </body>
