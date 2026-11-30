@@ -56,9 +56,6 @@ function saveSolvedPuzzle(puzzle) {
 // SERVER DATE / UPCOMING PUZZLE
 // -----------------------------
 
-// Cloudflare is the authority for the current date.
-// Never use the visitor's device date for puzzle unlocking.
-
 let serverDate = null;
 let nextUpcomingPuzzle = null;
 
@@ -111,7 +108,7 @@ function formatDate(dateString) {
 }
 
 // -----------------------------
-// LOAD AVAILABLE PUZZLES FROM SERVER
+// LOAD RELEASED PUZZLE AND ARCHIVE FROM SERVER
 // -----------------------------
 
 let isFirstDatabaseLoad = true;
@@ -147,9 +144,9 @@ async function fetchServerDate() {
   return data.date;
 }
 
-// Get puzzles from Cloudflare D1.
-async function fetchPuzzleData() {
-  const response = await fetch(`${API_BASE_URL}/api/puzzles`, {
+// Get the latest released puzzle from Cloudflare.
+async function fetchTodayPuzzle() {
+  const response = await fetch(`${API_BASE_URL}/api/puzzle/today`, {
     method: "GET",
     cache: "no-store",
     headers: {
@@ -159,15 +156,45 @@ async function fetchPuzzleData() {
 
   if (!response.ok) {
     throw new Error(
-      `Puzzle API returned HTTP ${response.status}.`
+      `Today's puzzle API returned HTTP ${response.status}.`
     );
   }
 
   const data = await response.json();
 
-  if (!Array.isArray(data.puzzles)) {
+  if (!data.success) {
     throw new Error(
-      "Invalid response from puzzle API: puzzles array is missing."
+      data.error || "Unable to retrieve today's puzzle."
+    );
+  }
+
+  return {
+    puzzle: data.puzzle || null,
+    upcoming: data.upcoming || null
+  };
+}
+
+// Get released puzzles only for the archive.
+async function fetchArchivePuzzleData() {
+  const response = await fetch(`${API_BASE_URL}/api/puzzle/archive`, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json"
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Puzzle archive API returned HTTP ${response.status}.`
+    );
+  }
+
+  const data = await response.json();
+
+  if (!data.success || !Array.isArray(data.puzzles)) {
+    throw new Error(
+      "Invalid response from puzzle archive API."
     );
   }
 
@@ -186,38 +213,42 @@ async function loadDatabase({ silent = false } = {}) {
       message.className = "message";
     }
 
-    // FIRST: Get official server date.
+    // Get the authoritative Manila date first.
     const authoritativeDate = await fetchServerDate();
 
-    // SECOND: Get all puzzles.
-    const databasePuzzles = await fetchPuzzleData();
+    // Fetch only the latest released puzzle and released archive.
+    const [todayData, archivePuzzles] = await Promise.all([
+      fetchTodayPuzzle(),
+      fetchArchivePuzzleData()
+    ]);
 
     serverDate = authoritativeDate;
 
-    // Validate and sort database records.
-    const validPuzzles = databasePuzzles
+    // Validate archive records and exclude anything dated in the future.
+    puzzles = archivePuzzles
       .filter(validatePuzzle)
-      .sort((a, b) => a.date.localeCompare(b.date));
+      .filter(puzzle => puzzle.date <= serverDate)
+      .sort((a, b) => b.date.localeCompare(a.date));
 
-    // Only release puzzles whose date has arrived.
-    const availablePuzzles = validPuzzles.filter(
-      puzzle => puzzle.date <= serverDate
-    );
-
-    // Get the next future puzzle.
-    nextUpcomingPuzzle = validPuzzles.find(
-      puzzle => puzzle.date > serverDate
-    ) || null;
-
-    // Latest available puzzle comes first.
-    puzzles = availablePuzzles.sort(
-      (a, b) => b.date.localeCompare(a.date)
-    );
+    // Upcoming metadata contains only a puzzle number and release date.
+    nextUpcomingPuzzle =
+      todayData.upcoming &&
+      typeof todayData.upcoming.date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(todayData.upcoming.date) &&
+      todayData.upcoming.date > serverDate
+        ? todayData.upcoming
+        : null;
 
     renderUpcoming();
 
+    const latestPuzzle = todayData.puzzle;
+
     // No released puzzles yet.
-    if (!puzzles.length) {
+    if (
+      !latestPuzzle ||
+      !validatePuzzle(latestPuzzle) ||
+      latestPuzzle.date > serverDate
+    ) {
       if (isFirstDatabaseLoad) {
         board.innerHTML = "";
         solvedGroups.innerHTML = "";
@@ -232,7 +263,11 @@ async function loadDatabase({ silent = false } = {}) {
       return;
     }
 
-    const latestPuzzle = puzzles[0];
+    // Keep the archive and today's puzzle data consistent.
+    if (!puzzles.some(puzzle => puzzle.date === latestPuzzle.date)) {
+      puzzles.unshift(latestPuzzle);
+      puzzles.sort((a, b) => b.date.localeCompare(a.date));
+    }
 
     const shouldStartPuzzle =
       isFirstDatabaseLoad ||
@@ -847,7 +882,7 @@ function renderArchive() {
 
   archiveList.innerHTML = "";
 
-  // Future puzzles are excluded from the archive.
+  // Only released puzzles are loaded into this array.
   const availablePuzzles = [...puzzles]
     .sort((a, b) => b.date.localeCompare(a.date));
 
