@@ -768,7 +768,7 @@ function generateShareText() {
   const hintsUsed = revealedHints.length;
 
   return [
-    `PelikuLARO | Connections - ${date}`,
+    `PelikuLARO | PeliKUNEK - ${date}`,
     "",
     ...resultGrid,
     "",
