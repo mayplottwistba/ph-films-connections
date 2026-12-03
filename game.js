@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://pelikunek-api.vergeljoseph-g-m.workers.dev";
+const API_BASE_URL = "https://pelikunek-api.mayplottwistba.workers.dev";
 
 const SOLVED_STORAGE_KEY = "phConnectionsSolved";
 
