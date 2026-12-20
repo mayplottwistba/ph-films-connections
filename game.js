@@ -9,7 +9,8 @@ let selectedTiles = [];
 let solvedCategories = [];
 let revealedHints = [];
 let mistakes = 0;
-let mistakeHistory = []; // Failed guesses, in tile-selection order.
+// Every submitted guess, including incorrect and correct combinations.
+let guessHistory = [];
 let gameFinished = false;
 let viewOnly = false;
 
@@ -363,7 +364,7 @@ function startPuzzle(puzzle, showSolved = false) {
   solvedCategories = [];
   revealedHints = [];
   mistakes = 0;
-  mistakeHistory = [];
+  guessHistory = [];
   gameFinished = false;
   viewOnly = showSolved;
 
@@ -555,16 +556,29 @@ function checkAnswer() {
     return;
   }
 
-  // Preserve the exact order in which the player selected the four tiles.
-  const selected = selectedTiles
-    .map(id => tiles.find(tile => tile.id === id))
-    .filter(Boolean);
+  const selected = tiles.filter(tile =>
+    selectedTiles.includes(tile.id)
+  );
 
   const selectedCategoryIndexes = selected.map(
     tile => tile.categoryIndex
   );
 
   const firstCategory = selectedCategoryIndexes[0];
+
+  // Record the exact color/category order of every submitted guess.
+  // This includes correct guesses, not only mistakes.
+  const colorEmoji = {
+    violet: "🟣",
+    purple: "🟣",
+    green: "🟢",
+    blue: "🔵",
+    yellow: "🟡"
+  };
+  guessHistory.push(selectedCategoryIndexes.map(index => {
+    const color = String(currentPuzzle.categories[index]?.color || "yellow").toLowerCase();
+    return colorEmoji[color] || "🟡";
+  }).join(""));
 
   const isCorrect = selectedCategoryIndexes.every(
     index => index === firstCategory
@@ -603,13 +617,6 @@ function checkAnswer() {
       value => value === index
     ).length === 3;
   });
-
-  // Record the actual category color of each tile in this incorrect guess.
-  // Keep the player's selection order (e.g. violet, yellow, blue, violet).
-  mistakeHistory.push(selected.map(tile => {
-    const category = currentPuzzle.categories[tile.categoryIndex];
-    return normalizeCategoryColor(category?.color);
-  }));
 
   mistakes++;
   selectedTiles = [];
@@ -989,42 +996,25 @@ function generateShareText() {
 
   const date = formatDate(currentPuzzle.date);
 
-  const colorEmoji = {
-    violet: "🟣",
-    purple: "🟣",
-    green: "🟢",
-    blue: "🔵",
-    yellow: "🟡"
-  };
-
-  const mistakeLines = mistakeHistory.map((guess, index) =>
-    `Mistake ${index + 1}: ${guess.map(color => colorEmoji[color] || "⚪").join("")}`
-  );
-
-  const mistakeGrid =
-    "🔴".repeat(mistakes) +
-    "⚪".repeat(Math.max(0, 4 - mistakes));
+  // Show every submitted guess in chronological order, preserving the
+  // four selected tiles' actual category colors and selection order.
+  const guessRows = guessHistory.length
+    ? [...guessHistory]
+    : [];
 
   const hintsUsed = revealedHints.length;
 
   return [
     `PelikuLARO | PeliKUNEK - ${date}`,
     "",
+    ...guessRows,
+    "",
+    `Guesses: ${guessHistory.length}`,
     `Mistakes: ${mistakeGrid}`,
-    ...(mistakeLines.length ? ["", "Wrong guesses:", ...mistakeLines] : ["", "No wrong guesses!"]),
     `Hints used: ${hintsUsed}`,
     "",
     "https://mayplottwistba.github.io/ph-films-connections/"
   ].join("\n");
-}
-
-function normalizeCategoryColor(color) {
-  const normalized = String(color || "yellow").trim().toLowerCase();
-  if (["violet", "purple"].includes(normalized)) return "violet";
-  if (normalized === "green") return "green";
-  if (normalized === "blue") return "blue";
-  if (normalized === "yellow") return "yellow";
-  return normalized;
 }
 
 function openShareModal() {
