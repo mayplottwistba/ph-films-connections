@@ -9,6 +9,7 @@ let selectedTiles = [];
 let solvedCategories = [];
 let revealedHints = [];
 let mistakes = 0;
+let mistakeHistory = []; // Failed guesses, in tile-selection order.
 let gameFinished = false;
 let viewOnly = false;
 
@@ -362,6 +363,7 @@ function startPuzzle(puzzle, showSolved = false) {
   solvedCategories = [];
   revealedHints = [];
   mistakes = 0;
+  mistakeHistory = [];
   gameFinished = false;
   viewOnly = showSolved;
 
@@ -553,9 +555,10 @@ function checkAnswer() {
     return;
   }
 
-  const selected = tiles.filter(tile =>
-    selectedTiles.includes(tile.id)
-  );
+  // Preserve the exact order in which the player selected the four tiles.
+  const selected = selectedTiles
+    .map(id => tiles.find(tile => tile.id === id))
+    .filter(Boolean);
 
   const selectedCategoryIndexes = selected.map(
     tile => tile.categoryIndex
@@ -600,6 +603,13 @@ function checkAnswer() {
       value => value === index
     ).length === 3;
   });
+
+  // Record the actual category color of each tile in this incorrect guess.
+  // Keep the player's selection order (e.g. violet, yellow, blue, violet).
+  mistakeHistory.push(selected.map(tile => {
+    const category = currentPuzzle.categories[tile.categoryIndex];
+    return normalizeCategoryColor(category?.color);
+  }));
 
   mistakes++;
   selectedTiles = [];
@@ -979,12 +989,17 @@ function generateShareText() {
 
   const date = formatDate(currentPuzzle.date);
 
-  const resultGrid = [
-    "🟣🟣🟣🟣",
-    "🟢🟢🟢🟢",
-    "🔵🔵🔵🔵",
-    "🟡🟡🟡🟡"
-  ];
+  const colorEmoji = {
+    violet: "🟣",
+    purple: "🟣",
+    green: "🟢",
+    blue: "🔵",
+    yellow: "🟡"
+  };
+
+  const mistakeLines = mistakeHistory.map((guess, index) =>
+    `Mistake ${index + 1}: ${guess.map(color => colorEmoji[color] || "⚪").join("")}`
+  );
 
   const mistakeGrid =
     "🔴".repeat(mistakes) +
@@ -995,13 +1010,21 @@ function generateShareText() {
   return [
     `PelikuLARO | PeliKUNEK - ${date}`,
     "",
-    ...resultGrid,
-    "",
     `Mistakes: ${mistakeGrid}`,
+    ...(mistakeLines.length ? ["", "Wrong guesses:", ...mistakeLines] : ["", "No wrong guesses!"]),
     `Hints used: ${hintsUsed}`,
     "",
     "https://mayplottwistba.github.io/ph-films-connections/"
   ].join("\n");
+}
+
+function normalizeCategoryColor(color) {
+  const normalized = String(color || "yellow").trim().toLowerCase();
+  if (["violet", "purple"].includes(normalized)) return "violet";
+  if (normalized === "green") return "green";
+  if (normalized === "blue") return "blue";
+  if (normalized === "yellow") return "yellow";
+  return normalized;
 }
 
 function openShareModal() {
