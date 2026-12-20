@@ -999,15 +999,8 @@ function generateShareText() {
 
   const date = formatDate(currentPuzzle.date);
 
-  // Keep the original solved-category result grid.
-  const resultGrid = [
-    "🟣🟣🟣🟣",
-    "🟢🟢🟢🟢",
-    "🔵🔵🔵🔵",
-    "🟡🟡🟡🟡"
-  ];
-
-  // Every submitted guess, in chronological order, including correct guesses.
+  // Show only the submitted guesses, in chronological order.
+  // This replaces the old solved-category color grid entirely.
   const guessRows = guessHistory.length ? [...guessHistory] : [];
 
   const mistakeGrid =
@@ -1019,9 +1012,6 @@ function generateShareText() {
   return [
     `PelikuLARO | PeliKUNEK - ${date}`,
     "",
-    ...resultGrid,
-    "",
-    "Guesses:",
     ...(guessRows.length ? guessRows : ["No guesses recorded."]),
     "",
     `Mistakes: ${mistakeGrid}`,
