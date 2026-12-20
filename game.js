@@ -556,9 +556,12 @@ function checkAnswer() {
     return;
   }
 
-  const selected = tiles.filter(tile =>
-    selectedTiles.includes(tile.id)
-  );
+  // selectedTiles stores click order; do not reorder via the tiles array.
+  const selected = selectedTiles
+    .map(id => tiles.find(tile => tile.id === id))
+    .filter(Boolean);
+
+  if (selected.length !== 4) return;
 
   const selectedCategoryIndexes = selected.map(
     tile => tile.categoryIndex
@@ -996,20 +999,31 @@ function generateShareText() {
 
   const date = formatDate(currentPuzzle.date);
 
-  // Show every submitted guess in chronological order, preserving the
-  // four selected tiles' actual category colors and selection order.
-  const guessRows = guessHistory.length
-    ? [...guessHistory]
-    : [];
+  // Keep the original solved-category result grid.
+  const resultGrid = [
+    "🟣🟣🟣🟣",
+    "🟢🟢🟢🟢",
+    "🔵🔵🔵🔵",
+    "🟡🟡🟡🟡"
+  ];
+
+  // Every submitted guess, in chronological order, including correct guesses.
+  const guessRows = guessHistory.length ? [...guessHistory] : [];
+
+  const mistakeGrid =
+    "🔴".repeat(mistakes) +
+    "⚪".repeat(Math.max(0, 4 - mistakes));
 
   const hintsUsed = revealedHints.length;
 
   return [
     `PelikuLARO | PeliKUNEK - ${date}`,
     "",
-    ...guessRows,
+    ...resultGrid,
     "",
-    `Guesses: ${guessHistory.length}`,
+    "Guesses:",
+    ...(guessRows.length ? guessRows : ["No guesses recorded."]),
+    "",
     `Mistakes: ${mistakeGrid}`,
     `Hints used: ${hintsUsed}`,
     "",
