@@ -379,7 +379,6 @@ function startPuzzle(puzzle, showSolved = false) {
   $("gameOver").classList.add("hidden");
 
   $("revealBtn").classList.remove("hidden");
-  $("restartBtn").classList.remove("hidden");
 
   $("message").className = "message";
 
@@ -407,7 +406,6 @@ function startPuzzle(puzzle, showSolved = false) {
       "You can review all four connections below.";
 
     $("revealBtn").classList.add("hidden");
-    $("restartBtn").classList.add("hidden");
 
     return;
   }
@@ -834,7 +832,6 @@ function finishGame(won) {
       "You successfully solved all four categories.";
 
     $("revealBtn").classList.add("hidden");
-    $("restartBtn").classList.add("hidden");
 
   } else {
     message.textContent =
@@ -849,8 +846,7 @@ function finishGame(won) {
       "You can reveal the answers and review the four categories.";
 
     $("revealBtn").classList.remove("hidden");
-    $("restartBtn").classList.remove("hidden");
-  }
+    }
 }
 
 // -----------------------------
@@ -879,15 +875,6 @@ function revealAnswers() {
   message.className = "message success";
 }
 
-// -----------------------------
-// RESTART CURRENT PUZZLE
-// -----------------------------
-
-function restartPuzzle() {
-  if (!currentPuzzle) return;
-
-  startPuzzle(currentPuzzle, false);
-}
 // -----------------------------
 // ARCHIVE
 // -----------------------------
@@ -1124,11 +1111,6 @@ $("submitBtn").addEventListener(
 $("revealBtn").addEventListener(
   "click",
   revealAnswers
-);
-
-$("restartBtn").addEventListener(
-  "click",
-  restartPuzzle
 );
 
 $("previousPuzzlesBtn").addEventListener(
