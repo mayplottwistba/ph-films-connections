@@ -53,6 +53,40 @@ function saveSolvedPuzzle(puzzle) {
   }
 }
 
+// Save each puzzle's progress separately so refreshing cannot restore lives.
+const PROGRESS_STORAGE_KEY = "phConnectionsProgress";
+
+function getPuzzleProgress(date) {
+  try {
+    const allProgress = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)) || {};
+    return allProgress[date] || null;
+  } catch {
+    return null;
+  }
+}
+
+function savePuzzleProgress(extra = {}) {
+  if (!currentPuzzle) return;
+
+  try {
+    const allProgress = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)) || {};
+    allProgress[currentPuzzle.date] = {
+      mistakes,
+      guessHistory,
+      revealedHints,
+      solvedCategoryIndexes: solvedCategories.map(category =>
+        currentPuzzle.categories.indexOf(category)
+      ),
+      tileOrder: tiles.map(tile => tile.id),
+      status: gameFinished ? (viewOnly ? "revealed" : "finished") : "playing",
+      ...extra
+    };
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(allProgress));
+  } catch (error) {
+    console.warn("Unable to save puzzle progress:", error);
+  }
+}
+
 // -----------------------------
 // SERVER DATE / UPCOMING PUZZLE
 // -----------------------------
@@ -428,13 +462,75 @@ function startPuzzle(puzzle, showSolved = false) {
 
   shuffleArray(tiles);
 
+  // Restore this puzzle's saved state, including mistakes and a game-over.
+  const savedProgress = getPuzzleProgress(puzzle.date);
+  if (savedProgress) {
+    mistakes = Math.min(4, Math.max(0, Number(savedProgress.mistakes) || 0));
+    guessHistory = Array.isArray(savedProgress.guessHistory)
+      ? savedProgress.guessHistory
+      : [];
+    revealedHints = Array.isArray(savedProgress.revealedHints)
+      ? savedProgress.revealedHints
+      : [];
+
+    const solvedIndexes = Array.isArray(savedProgress.solvedCategoryIndexes)
+      ? savedProgress.solvedCategoryIndexes
+      : [];
+    solvedCategories = solvedIndexes
+      .filter(index => Number.isInteger(index) && puzzle.categories[index])
+      .map(index => puzzle.categories[index]);
+
+    if (Array.isArray(savedProgress.tileOrder)) {
+      const orderedTiles = savedProgress.tileOrder
+        .map(id => tiles.find(tile => tile.id === id))
+        .filter(Boolean);
+      if (orderedTiles.length === tiles.length) tiles = orderedTiles;
+    }
+
+    if (savedProgress.status === "revealed") {
+      viewOnly = true;
+      gameFinished = true;
+      solvedCategories = [...puzzle.categories];
+    } else if (savedProgress.status === "finished" || mistakes >= 4) {
+      gameFinished = true;
+    }
+  }
+
+  if (viewOnly) {
+    renderAllSolvedGroups();
+    renderBoard();
+    renderMistakes();
+    renderHints();
+    updateSubmitButton();
+    $("shareResultsBtn").classList.remove("hidden");
+    $("gameOver").classList.add("hidden");
+    message.textContent = "All four categories have been revealed.";
+    message.className = "message success";
+    return;
+  }
+
   renderBoard();
   renderSolvedGroups();
   renderMistakes();
   renderHints();
   updateSubmitButton();
 
-  $("gameOver").classList.add("hidden");
+  if (gameFinished) {
+    message.textContent = "Game over! You've used all four mistakes.";
+    message.className = "message error";
+    gameOverTitle.textContent = "Out of mistakes!";
+    gameOverText.textContent =
+      "You can reveal the answers and review the four categories.";
+    $("gameOver").classList.remove("hidden");
+    $("revealBtn").classList.remove("hidden");
+    $("shareResultsBtn").classList.remove("hidden");
+  } else {
+    $("gameOver").classList.add("hidden");
+    message.textContent = savedProgress
+      ? "Your previous progress has been restored. Keep going!"
+      : "Find four groups of four related films.";
+    message.className = "message";
+  }
 }
 // -----------------------------
 // SHUFFLE
@@ -604,6 +700,7 @@ function checkAnswer() {
     renderBoard();
     renderHints();
     updateSubmitButton();
+    savePuzzleProgress();
 
     if (solvedCategories.length === 4) {
       finishGame(true);
@@ -625,6 +722,7 @@ function checkAnswer() {
   renderBoard();
   renderMistakes();
   updateSubmitButton();
+  savePuzzleProgress();
 
   if (isOneAway) {
     message.textContent =
@@ -794,6 +892,7 @@ function revealHint(index) {
   if (solvedCategories.includes(category)) return;
 
   revealedHints.push(index);
+  savePuzzleProgress();
 
   renderHints();
 
@@ -846,7 +945,9 @@ function finishGame(won) {
       "You can reveal the answers and review the four categories.";
 
     $("revealBtn").classList.remove("hidden");
-    }
+  }
+
+  savePuzzleProgress();
 }
 
 // -----------------------------
@@ -873,6 +974,7 @@ function revealAnswers() {
     "All four categories have been revealed.";
 
   message.className = "message success";
+  savePuzzleProgress({ status: "revealed" });
 }
 
 // -----------------------------
